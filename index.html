@@ -66,7 +66,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold text-white">Čeku<span class="text-emerald-400">Analīze</span></h1>
-          <p class="text-[11px] text-slate-400">Kameras OCR + 7 sadaļas</p>
+          <p class="text-[11px] text-slate-400">Kameras OCR + 8 sadaļas</p>
         </div>
       </div>
       <nav class="flex flex-col gap-2">
@@ -146,7 +146,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Veikals</label>
-              <input id="store-input" list="store-list" type="text" placeholder="Rimi, Maxima, Elvi..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input id="store-input" list="store-list" type="text" placeholder="Rimi, Maxima, DEPO..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
               <datalist id="store-list"></datalist>
             </div>
             <div>
@@ -157,7 +157,7 @@
 
           <div>
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs text-slate-400">Preces un 7 sadaļas</span>
+              <span class="text-xs text-slate-400">Preces un 8 sadaļas</span>
               <button onclick="addItemRow()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300">+ Pievienot rindu</button>
             </div>
             <div id="items-container" class="space-y-2 max-h-72 overflow-y-auto"></div>
@@ -214,7 +214,7 @@
         </div>
       </div>
 
-      <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3"></div>
+      <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="glass rounded-2xl p-5 h-72"><canvas id="catChart"></canvas></div>
@@ -244,325 +244,4 @@
   </nav>
 
   <script>
-    const CATEGORIES = ['Veselība', 'Pārtika', 'Autoserviss', 'Izklaide', 'Neveselīgais', 'Drēbes', 'Elektronika'];
-    const CAT_COLORS = {
-      'Veselība': '#06B6D4', 'Pārtika': '#10B981', 'Autoserviss': '#F97316',
-      'Izklaide': '#8B5CF6', 'Neveselīgais': '#F43F5E', 'Drēbes': '#EC4899', 'Elektronika': '#3B82F6'
-    };
-    const STORAGE_RECEIPTS = 'ceku_real_receipts_v1';
-    const STORAGE_BUDGETS = 'ceku_real_budgets_v1';
-
-    let receipts = JSON.parse(localStorage.getItem(STORAGE_RECEIPTS) || '[]');
-    let budgets = JSON.parse(localStorage.getItem(STORAGE_BUDGETS) || 'null') ||
-      CATEGORIES.map(c => ({ target: c, limit: 150 }));
-    let catChart = null, storeChart = null;
-
-    const eur = v => '€' + Number(v || 0).toFixed(2);
-    const totalOf = r => (r.items || []).reduce((s, i) => s + Number(i.price || 0), 0);
-
-    function toast(msg, type = 'success') {
-      const el = document.createElement('div');
-      const cls = type === 'warn' ? 'bg-amber-950 border-amber-500/40 text-amber-200' : 'bg-emerald-950 border-emerald-500/40 text-emerald-200';
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-semibold shadow-xl ${cls}`;
-      el.textContent = msg;
-      document.getElementById('toast-container').appendChild(el);
-      setTimeout(() => el.remove(), 3000);
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_RECEIPTS, JSON.stringify(receipts));
-      localStorage.setItem(STORAGE_BUDGETS, JSON.stringify(budgets));
-    }
-
-    function clearAllData() {
-      receipts = [];
-      saveState();
-      renderDashboard();
-      renderHistory();
-      renderBudgets();
-      toast('Visi čeki dzēsti');
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
-      document.getElementById('tab-' + tab).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      if (tab === 'dashboard') renderDashboard();
-      if (tab === 'history') renderHistory();
-      if (tab === 'budgets') renderBudgets();
-      lucide.createIcons();
-    }
-
-    function guessCategory(name) {
-      const n = name.toLowerCase();
-      if (/alus|vīns|vodka|alko|cigar|tabak|red bull|monster|enerģ|18\+/.test(n)) return 'Neveselīgais';
-      if (/aptiek|vitam|zāl|ibuprof|paracet|plākst|med/.test(n)) return 'Veselība';
-      if (/degviel|dizel|benzīn|95|98|eļļ|filtr|riep|serv|auto|mazg/.test(n)) return 'Autoserviss';
-      if (/kino|biļet|teātr|koncert|kafejn|spēl/.test(n)) return 'Izklaide';
-      if (/jaka|bikses|džins|krekls|apav|zābak|zeķ|mētel|zara|h&m/.test(n)) return 'Drēbes';
-      if (/kabel|usb|austiņ|pele|klaviat|telefon|lādēt|tv|led/.test(n)) return 'Elektronika';
-      return 'Pārtika';
-    }
-
-    function parseReceiptText(text) {
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const upper = text.toUpperCase();
-
-      let store = '';
-      for (const s of ['RIMI', 'MAXIMA', 'ELVI', 'TOP!', 'LIDL', 'CIRCLE K', 'NESTE', 'BENU', 'MĒNESS APTIEKA', 'DEPO', 'ZARA', '1A']) {
-        if (upper.includes(s)) { store = s === '1A' ? '1a.lv' : s.charAt(0) + s.slice(1).toLowerCase(); break; }
-      }
-
-      const dateMatch = text.match(/(\d{4}[-./]\d{2}[-./]\d{2}|\d{2}[-./]\d{2}[-./]\d{4})/);
-      let date = new Date().toISOString().split('T')[0];
-      if (dateMatch) {
-        const parts = dateMatch[1].split(/[-./]/);
-        if (parts[0].length === 4) date = `${parts[0]}-${parts[1]}-${parts[2]}`;
-        else date = `${parts[2]}-${parts[1]}-${parts[0]}`;
-      }
-
-      const items = [];
-      for (const line of lines) {
-        if (/kopā|summa|total|pvn|vat|apmaks|karte|skaidr|čeks|datums|pv\s*nr/i.test(line)) continue;
-        const m = line.match(/(.+?)\s+(\d+[.,]\d{2})\s*€?\s*$/);
-        if (m) {
-          const name = m[1].replace(/[*#•-]+$/, '').trim();
-          const price = parseFloat(m[2].replace(',', '.'));
-          if (name.length >= 2 && price > 0 && price < 5000) {
-            items.push({ name, price, category: guessCategory(name) });
-          }
-        }
-      }
-      return { store, date, items };
-    }
-
-    async function onReceiptPhoto(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = document.getElementById('photo-preview');
-        img.src = e.target.result;
-        img.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-
-      const overlay = document.getElementById('ocr-overlay');
-      const status = document.getElementById('ocr-progress-text');
-      overlay.classList.remove('hidden');
-      status.textContent = 'Nolasu čeku... 0%';
-
-      try {
-        const result = await Tesseract.recognize(file, 'lav+eng', {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              status.textContent = `Nolasu čeku... ${Math.round((m.progress || 0) * 100)}%`;
-            }
-          }
-        });
-        const rawText = result.data.text || '';
-        document.getElementById('ocr-raw-text').value = rawText;
-
-        const parsed = parseReceiptText(rawText);
-        if (parsed.store) document.getElementById('store-input').value = parsed.store;
-        document.getElementById('date-input').value = parsed.date;
-
-        const container = document.getElementById('items-container');
-        container.innerHTML = '';
-        if (parsed.items.length) {
-          parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
-          toast(`Atpazītas ${parsed.items.length} rindas`);
-        } else {
-          addItemRow();
-          toast('Teksts nolasīts — pārbaudi rindas manuāli', 'warn');
-        }
-      } catch (err) {
-        toast('OCR kļūda — vari ievadīt rindas manuāli', 'warn');
-      } finally {
-        overlay.classList.add('hidden');
-      }
-    }
-
-    function addItemRow(name = '', price = '', category = 'Pārtika') {
-      const row = document.createElement('div');
-      row.className = 'item-row grid grid-cols-12 gap-2 items-center bg-slate-900/70 p-2 rounded-xl border border-slate-800';
-      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${c}</option>`).join('');
-      row.innerHTML = `
-        <input type="text" value="${name}" placeholder="Prece" class="col-span-5 px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
-        <input type="number" step="0.01" min="0" value="${price}" oninput="updateFormTotal()" placeholder="€" class="col-span-3 px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
-        <select class="col-span-3 px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">${opts}</select>
-        <button onclick="this.parentElement.remove(); updateFormTotal();" class="col-span-1 text-slate-400 hover:text-rose-400 text-center">✕</button>
-      `;
-      document.getElementById('items-container').appendChild(row);
-      updateFormTotal();
-    }
-
-    function updateFormTotal() {
-      let sum = 0;
-      document.querySelectorAll('#items-container .item-row').forEach(r => {
-        const p = parseFloat(r.querySelectorAll('input')[1].value);
-        if (!isNaN(p)) sum += p;
-      });
-      document.getElementById('form-total').textContent = eur(sum);
-    }
-
-    function resetForm() {
-      document.getElementById('store-input').value = '';
-      document.getElementById('ocr-raw-text').value = '';
-      document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
-      const img = document.getElementById('photo-preview');
-      img.src = ''; img.classList.add('hidden');
-      document.getElementById('items-container').innerHTML = '';
-      addItemRow();
-    }
-
-    function saveReceipt() {
-      const store = document.getElementById('store-input').value.trim() || 'Cits';
-      const date = document.getElementById('date-input').value || new Date().toISOString().split('T')[0];
-      const items = [];
-      document.querySelectorAll('#items-container .item-row').forEach(r => {
-        const inputs = r.querySelectorAll('input');
-        const name = inputs[0].value.trim();
-        const price = parseFloat(inputs[1].value);
-        const category = r.querySelector('select').value;
-        if (name && !isNaN(price) && price > 0) items.push({ name, price, category });
-      });
-      if (!items.length) return toast('Pievieno vismaz vienu preci ar cenu', 'warn');
-
-      receipts.unshift({ id: 'r_' + Date.now(), store, date, items });
-      saveState();
-      syncStoresDatalist();
-      resetForm();
-      toast(`Saglabāts: ${store}`);
-      switchTab('dashboard');
-    }
-
-    function syncStoresDatalist() {
-      const unique = [...new Set(['Rimi', 'Maxima', ...receipts.map(r => r.store)])];
-      document.getElementById('store-list').innerHTML = unique.map(s => `<option value="${s}">`).join('');
-    }
-
-    function renderDashboard() {
-      const catSums = Object.fromEntries(CATEGORIES.map(c => [c, 0]));
-      const storeSums = {};
-      let grand = 0;
-
-      receipts.forEach(r => {
-        const rt = totalOf(r);
-        grand += rt;
-        storeSums[r.store] = (storeSums[r.store] || 0) + rt;
-        r.items.forEach(i => { catSums[i.category] = (catSums[i.category] || 0) + Number(i.price || 0); });
-      });
-
-      document.getElementById('kpi-total').textContent = eur(grand);
-      document.getElementById('kpi-count').textContent = receipts.length;
-      document.getElementById('kpi-avg').textContent = eur(receipts.length ? grand / receipts.length : 0);
-
-      const topCat = Object.entries(catSums).sort((a, b) => b[1] - a[1])[0];
-      document.getElementById('kpi-top').textContent = topCat && topCat[1] > 0 ? `${topCat[0]} (${eur(topCat[1])})` : '—';
-
-      const rimi = storeSums['Rimi'] || 0;
-      const maxima = storeSums['Maxima'] || 0;
-      const rmTotal = rimi + maxima;
-      const rimiPct = rmTotal ? Math.round((rimi / rmTotal) * 100) : 50;
-      document.getElementById('rimi-sum').textContent = eur(rimi);
-      document.getElementById('maxima-sum').textContent = eur(maxima);
-      document.getElementById('rimi-bar').style.width = rimiPct + '%';
-      document.getElementById('maxima-bar').style.width = (100 - rimiPct) + '%';
-      document.getElementById('duel-badge').textContent =
-        rimi === maxima ? 'Vienādi' : (rimi > maxima ? `Rimi +${eur(rimi - maxima)}` : `Maxima +${eur(maxima - rimi)}`);
-
-      document.getElementById('categories-grid').innerHTML = CATEGORIES.map(c => `
-        <div class="glass rounded-2xl p-3">
-          <div class="text-xs font-bold" style="color:${CAT_COLORS[c]}">${c}</div>
-          <div class="text-base font-extrabold text-white mt-1">${eur(catSums[c])}</div>
-        </div>
-      `).join('');
-
-      if (catChart) catChart.destroy();
-      catChart = new Chart(document.getElementById('catChart'), {
-        type: 'doughnut',
-        data: { labels: CATEGORIES, datasets: [{ data: CATEGORIES.map(c => catSums[c]), backgroundColor: CATEGORIES.map(c => CAT_COLORS[c]) }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1' } } } }
-      });
-
-      const sKeys = Object.keys(storeSums);
-      if (storeChart) storeChart.destroy();
-      storeChart = new Chart(document.getElementById('storeChart'), {
-        type: 'bar',
-        data: { labels: sKeys, datasets: [{ label: '€', data: sKeys.map(k => storeSums[k]), backgroundColor: '#10B981', borderRadius: 8 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94A3B8' } }, y: { ticks: { color: '#94A3B8' } } } }
-      });
-    }
-
-    function renderHistory() {
-      const el = document.getElementById('history-list');
-      if (!receipts.length) {
-        el.innerHTML = '<div class="glass rounded-2xl p-6 text-sm text-slate-400">Vēl nav saglabātu čeku. Nofotografē pirmo!</div>';
-        return;
-      }
-      el.innerHTML = receipts.map(r => `
-        <div class="glass rounded-2xl p-4 space-y-2">
-          <div class="flex justify-between items-start">
-            <div>
-              <div class="font-bold text-white">${r.store}</div>
-              <div class="text-xs text-slate-400">${r.date} • ${r.items.length} rindas</div>
-            </div>
-            <div class="font-extrabold text-emerald-400">${eur(totalOf(r))}</div>
-          </div>
-          <div class="text-xs text-slate-300 space-y-1 pt-2 border-t border-slate-800">
-            ${r.items.map(i => `<div class="flex justify-between"><span>${i.name} <span class="text-slate-500">(${i.category})</span></span><span>${eur(i.price)}</span></div>`).join('')}
-          </div>
-          <button onclick="deleteReceipt('${r.id}')" class="text-[11px] text-rose-400 hover:underline pt-1">Dzēst</button>
-        </div>
-      `).join('');
-    }
-
-    function deleteReceipt(id) {
-      receipts = receipts.filter(r => r.id !== id);
-      saveState();
-      renderHistory();
-      renderDashboard();
-      toast('Čeks dzēsts');
-    }
-
-    function renderBudgets() {
-      const catSums = Object.fromEntries(CATEGORIES.map(c => [c, 0]));
-      receipts.forEach(r => r.items.forEach(i => { catSums[i.category] = (catSums[i.category] || 0) + Number(i.price || 0); }));
-
-      document.getElementById('budgets-list').innerHTML = budgets.map((b, idx) => {
-        const spent = catSums[b.target] || 0;
-        const pct = b.limit > 0 ? Math.round((spent / b.limit) * 100) : 0;
-        const bar = pct >= 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-400' : 'bg-emerald-500');
-        return `
-          <div class="glass rounded-2xl p-4 space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-white">${b.target}</span>
-              <span class="text-xs text-slate-300">${eur(spent)} / ${eur(b.limit)} (${pct}%)</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-              <div class="${bar} h-full" style="width:${Math.min(pct, 100)}%"></div>
-            </div>
-            <input type="number" min="1" step="10" value="${b.limit}" onchange="updateBudget(${idx}, this.value)" class="w-28 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
-          </div>
-        `;
-      }).join('');
-    }
-
-    function updateBudget(idx, val) {
-      const n = parseFloat(val);
-      if (!isNaN(n) && n > 0) { budgets[idx].limit = n; saveState(); renderBudgets(); }
-    }
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('/Ceku-analize/sw.js').catch(() => {}));
-    }
-
-    document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
-    syncStoresDatalist();
-    addItemRow();
-    lucide.createIcons();
-  </script>
-</body>
-</html>
+    const CATEGORIES = ['Veselība',
