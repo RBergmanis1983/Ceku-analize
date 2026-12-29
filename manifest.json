@@ -1,0 +1,19 @@
+{
+  "name": "ČekuAnalīze",
+  "short_name": "ČekuAnalīze",
+  "description": "Čeku skeneris un finanšu analītikas platforma",
+  "start_url": "/Ceku-analize/",
+  "scope": "/Ceku-analize/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
