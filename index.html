@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="lv" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ČekuAnalīze — Finanšu un čeku skenera platforma</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: {
+              950: '#070B14',
+              900: '#0F172A',
+              850: '#131C31',
+              800: '#1E293B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070B14;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(6, 182, 212, 0.06) 0px, transparent 50%);
+      color: #F1F5F9;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.15));
+      color: #34D399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, #10B981, #06B6D4, transparent);
+      box-shadow: 0 0 16px #10B981;
+      animation: scanMove 1.4s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0% { top: 8%; opacity: 0.4; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.4; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070B14; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="flex flex-col md:flex-row">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-16 md:top-4 end-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 md:px-0 pointer-events-none"></div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <aside class="hidden md:flex flex-col w-64 shrink-0 min-h-screen sticky top-0 h-screen glass-card border-e border-slate-800/80 p-5 justify-between">
+    <div>
+      <!-- Logo -->
+      <div class="flex items-center gap-3 mb-6 px-1">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="scan-line" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">Čeku<span class="text-emerald-400">Analīze</span></h1>
+          <p data-i18n="appSubtitle" class="text-[11px] text-slate-400 font-medium">Finanšu un čeku platforma</p>
+        </div>
+      </div>
+
+      <!-- Desktop Language Switcher -->
+      <div class="mb-6">
+        <label for="lang-select-desktop" class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 px-1">
+          <i data-lucide="globe" class="w-3 h-3 text-emerald-400"></i>
+          <span data-i18n="languageLabel">Valoda</span>
+        </label>
+        <select id="lang-select-desktop" onchange="setLanguage(this.value)" class="lang-select w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500 cursor-pointer transition-colors"></select>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex flex-col gap-2">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/70 transition-all border border-transparent">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span data-i18n="navDashboard">Pārskats</span>
+        </button>
+        <button data-tab="scan" onclick="switchTab('scan')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/70 transition-all border border-transparent">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span data-i18n="navScan">Skenēt čeku</span>
+        </button>
+        <button data-tab="history" onclick="switchTab('history')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/70 transition-all border border-transparent">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span data-i18n="navHistory">Čeku vēsture</span>
+        </button>
+        <button data-tab="budgets" onclick="switchTab('budgets')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/70 transition-all border border-transparent">
+          <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+          <span data-i18n="navBudgets">Budžeti un limiti</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Sidebar Info -->
+    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 space-y-2.5">
+      <div class="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span data-i18n="autoSavedTitle">Dati saglabājas automātiski</span>
+      </div>
+      <p data-i18n="autoSavedDesc" class="text-[11px] text-slate-400 leading-relaxed">
+        Visi čeki, budžeti un jaunie veikali tiek saglabāti tavā pārlūkā (localStorage).
+      </p>
+      <button onclick="resetDemoData()" class="w-full py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition-colors flex items-center justify-center gap-1.5">
+        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+        <span data-i18n="resetDemo">Atjaunot demo datus</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MOBILE HEADER -->
+  <header class="md:hidden sticky top-0 z-30 glass-card border-b border-slate-800/80 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
+        <i data-lucide="scan-line" class="w-4 h-4 text-white"></i>
+      </div>
+      <h1 class="text-base font-extrabold text-white">Čeku<span class="text-emerald-400">Analīze</span></h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="lang-select-mobile" onchange="setLanguage(this.value)" class="lang-select px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-xs font-semibold text-white max-w-[115px]"></select>
+      <button onclick="switchTab('scan')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1 shrink-0">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span data-i18n="mobileNew">Čeks</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl w-full mx-auto">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-section space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 data-i18n="dashTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Finanšu pārskats</h2>
+          <p data-i18n="dashSubtitle" class="text-sm text-slate-400 mt-1">Tavi tēriņi sadalīti pa 7 lielajām sadaļām un veikaliem</p>
+        </div>
+        <button onclick="switchTab('scan')" class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white text-sm font-bold shadow-lg shadow-emerald-500/20 transition-all">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span data-i18n="scanNewBtn">Skenēt jaunu čeku</span>
+        </button>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span data-i18n="kpiTotal" class="text-xs font-semibold text-slate-400">Kopā iztērēts</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpi-total" class="text-xl sm:text-2xl font-extrabold text-white">€0.00</div>
+          <div data-i18n="kpiTotalSub" class="text-[11px] text-emerald-400 mt-1 font-medium">Visi saglabātie čeki</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span data-i18n="kpiCount" class="text-xs font-semibold text-slate-400">Čeku skaits</span>
+            <span class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+              <i data-lucide="receipt" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpi-count" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+          <div id="kpi-stores-count" class="text-[11px] text-slate-400 mt-1 font-medium">0 veikali reģistrā</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span data-i18n="kpiAvg" class="text-xs font-semibold text-slate-400">Vidējais čeks</span>
+            <span class="w-8 h-8 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpi-avg" class="text-xl sm:text-2xl font-extrabold text-white">€0.00</div>
+          <div data-i18n="kpiAvgSub" class="text-[11px] text-slate-400 mt-1 font-medium">Uz vienu pirkumu</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span data-i18n="kpiTopCat" class="text-xs font-semibold text-slate-400">Top sadaļa</span>
+            <span class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+              <i data-lucide="flame" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpi-top-cat" class="text-lg sm:text-xl font-extrabold text-white truncate">—</div>
+          <div id="kpi-top-cat-sum" class="text-[11px] text-slate-400 mt-1 font-medium">€0.00</div>
+        </div>
+      </div>
+
+      <!-- 7 Major Sections Quick Cards -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>
+            <span data-i18n="sectionsTitle">7 lielās tēriņu sadaļas</span>
+          </h3>
+          <span data-i18n="autoSplitLabel" class="text-[11px] text-slate-400">Automātiskais sadalījums</span>
+        </div>
+        <div id="major-sections-quick-stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+      </div>
+
+      <!-- RIMI vs MAXIMA Direct Comparison -->
+      <div class="glass-card rounded-2xl p-5 border border-slate-700/60">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="scale" class="w-4 h-4 text-cyan-400"></i>
+              <span data-i18n="duelTitle">Veikalu duelis</span>: <span class="text-rose-400">Rimi</span> vs <span class="text-blue-400">Maxima</span>
+            </h3>
+            <p data-i18n="duelSub" class="text-xs text-slate-400 mt-0.5">Kurā veikalā tu atstāj vairāk naudas?</p>
+          </div>
+          <div id="rv-m-diff-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">—</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-rose-400">Rimi</span>
+              <span id="rimi-count" class="text-[11px] text-rose-300/80 font-medium">0</span>
+            </div>
+            <div id="rimi-total" class="text-xl sm:text-2xl font-extrabold text-white mt-1">€0.00</div>
+            <div id="rimi-pct" class="text-xs text-rose-300 mt-0.5">0%</div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-end">
+            <div class="flex items-center justify-between flex-row-reverse">
+              <span class="text-sm font-bold text-blue-400">Maxima</span>
+              <span id="maxima-count" class="text-[11px] text-blue-300/80 font-medium">0</span>
+            </div>
+            <div id="maxima-total" class="text-xl sm:text-2xl font-extrabold text-white mt-1">€0.00</div>
+            <div id="maxima-pct" class="text-xs text-blue-300 mt-0.5">0%</div>
+          </div>
+        </div>
+
+        <div class="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden flex">
+          <div id="rimi-bar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-500" style="width: 50%"></div>
+          <div id="maxima-bar" class="h-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-500" style="width: 50%"></div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-violet-400"></i>
+            <span data-i18n="chartCatTitle">Tēriņi pa 7 sadaļām</span>
+          </h3>
+          <div class="relative h-64 w-full flex items-center justify-center">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+            <span data-i18n="chartStoreTitle">Visi veikali (tēriņu salīdzinājums)</span>
+          </h3>
+          <div class="relative h-64 w-full">
+            <canvas id="storeChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Store Breakdown List -->
+      <div class="glass-card rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+          <i data-lucide="store" class="w-4 h-4 text-cyan-400"></i>
+          <span data-i18n="storeRegistryTitle">Dinamiskais veikalu saraksts</span>
+        </h3>
+        <div id="stores-breakdown-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SCAN RECEIPT ==================== -->
+    <section id="tab-scan" class="tab-section hidden space-y-6 fade-in">
+      <div>
+        <h2 data-i18n="scanTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Skenēt jaunu čeku</h2>
+        <p data-i18n="scanSub" class="text-sm text-slate-400 mt-1">Augšupielādē bildi vai izmēģini demo skenēšanu — jauni veikali automātiski pievienojas sarakstam!</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="glass-card rounded-2xl p-5">
+            <label for="receipt-file-input" class="relative flex flex-col items-center justify-center w-full h-48 rounded-2xl border-2 border-dashed border-slate-700 hover:border-emerald-500/60 bg-slate-900/50 cursor-pointer transition-all overflow-hidden group">
+              <div id="scan-overlay" class="hidden absolute inset-0 bg-obsidian-950/90 z-10 flex flex-col items-center justify-center gap-2">
+                <div class="scan-line"></div>
+                <i data-lucide="sparkles" class="w-7 h-7 text-emerald-400 animate-pulse"></i>
+                <p id="scan-status-text" class="text-xs font-bold text-emerald-400">AI...</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+              </div>
+              <p data-i18n="uploadTitle" class="text-sm font-bold text-white">Augšupielādēt čeka bildi</p>
+              <p data-i18n="uploadSub" class="text-xs text-slate-400 mt-1">JPG, PNG vai kamera</p>
+              <input id="receipt-file-input" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
+            </label>
+
+            <div class="mt-5">
+              <p data-i18n="quickDemoTitle" class="text-xs font-semibold text-slate-400 mb-2.5">Ātrā AI demo skenēšana:</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="simulateScan('Rimi')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition-all">Demo Rimi</button>
+                <button onclick="simulateScan('Maxima')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 hover:bg-blue-500/25 transition-all">Demo Maxima</button>
+                <button onclick="simulateScan('Elvi')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all">Demo Elvi (<span data-i18n="newBadge">jauns</span>)</button>
+                <button onclick="simulateScan('Top!')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-all">Demo Top! (<span data-i18n="newBadge">jauns</span>)</button>
+                <button onclick="simulateScan('Zara')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30 hover:bg-pink-500/25 transition-all">Demo Zara (<span data-i18n="cat_Drēbes">Drēbes</span>)</button>
+                <button onclick="simulateScan('1a.lv')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition-all">Demo 1a.lv (<span data-i18n="cat_Elektronika">Elektronika</span>)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 glass-card rounded-2xl p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
+              <span data-i18n="formTitle">Čeka dati (rediģējami)</span>
+            </h3>
+            <button onclick="clearReceiptForm()" data-i18n="clearForm" class="text-xs font-semibold text-slate-400 hover:text-rose-400 transition-colors">Notīrīt formu</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label data-i18n="formStoreLabel" class="block text-xs font-semibold text-slate-400 mb-1.5">Veikals (vari ierakstīt arī jaunu!)</label>
+              <input id="form-store" list="store-options-datalist" type="text" data-i18n-placeholder="formStorePlaceholder" placeholder="Rimi, Elvi, K Senukai..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+              <datalist id="store-options-datalist"></datalist>
+            </div>
+            <div>
+              <label data-i18n="formDateLabel" class="block text-xs font-semibold text-slate-400 mb-1.5">Datums</label>
+              <input id="form-date" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label data-i18n="formItemsLabel" class="text-xs font-semibold text-slate-400">Preču rindas un sadaļas</label>
+              <button onclick="addFormItemRow()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span data-i18n="addItemBtn">Pievienot preci</span>
+              </button>
+            </div>
+            <div id="form-items-container" class="space-y-2.5 max-h-72 overflow-y-auto pe-1"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span data-i18n="formTotalLabel" class="text-xs text-slate-400">Čeka kopsumma</span>
+              <div id="form-total-preview" class="text-2xl font-extrabold text-emerald-400">€0.00</div>
+            </div>
+            <button onclick="saveReceipt()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white text-sm font-bold shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span data-i18n="saveReceiptBtn">Saglabāt čeku</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HISTORY ==================== -->
+    <section id="tab-history" class="tab-section hidden space-y-6 fade-in">
+      <div>
+        <h2 data-i18n="historyTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Čeku vēsture</h2>
+        <p data-i18n="historySub" class="text-sm text-slate-400 mt-1">Filtrē pēc veikala vai kādas no 7 lielajām sadaļām</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="history-search" type="text" oninput="renderHistory()" data-i18n-placeholder="searchPlaceholder" placeholder="Meklēt preci vai veikalu..." class="w-full ps-10 pe-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <select id="history-store-filter" onchange="renderHistory()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+        <select id="history-cat-filter" onchange="renderHistory()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+      </div>
+
+      <div id="history-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: BUDGETS ==================== -->
+    <section id="tab-budgets" class="tab-section hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 data-i18n="budgetsTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Budžeti un brīdinājumi</h2>
+          <p data-i18n="budgetsSub" class="text-sm text-slate-400 mt-1">Zaļš (&lt;80%), dzeltens brīdinājums (80–99%), sarkans pārsniegts (≥100%)</p>
+        </div>
+        <button onclick="openBudgetModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 text-sm font-bold transition-all">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="addLimitBtn">Pievienot limitu</span>
+        </button>
+      </div>
+
+      <div id="budgets-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-card border-t border-slate-800/90 px-2 py-2 flex items-center justify-around">
+    <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn active flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold text-slate-400 border border-transparent">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span data-i18n="navDashboardShort">Pārskats</span>
+    </button>
+    <button data-tab="scan" onclick="switchTab('scan')" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold text-slate-400 border border-transparent">
+      <i data-lucide="camera" class="w-5 h-5"></i>
+      <span data-i18n="navScanShort">Skenēt</span>
+    </button>
+    <button data-tab="history" onclick="switchTab('history')" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold text-slate-400 border border-transparent">
+      <i data-lucide="receipt" class="w-5 h-5"></i>
+      <span data-i18n="navHistoryShort">Čeki</span>
+    </button>
+    <button data-tab="budgets" onclick="switchTab('budgets')" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold text-slate-400 border border-transparent">
+      <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+      <span data-i18n="navBudgetsShort">Budžeti</span>
+    </button>
+  </nav>
+
+  <!-- RECEIPT DETAIL MODAL -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-700 fade-in">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <span id="modal-store-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold mb-1">—</span>
+          <p id="modal-date" class="text-xs text-slate-400">—</p>
+        </div>
+        <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-items-list" class="space-y-2 max-h-64 overflow-y-auto pe-1 mb-4"></div>
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-between mb-4">
+        <span data-i18n="modalTotalPaid" class="text-sm font-semibold text-slate-400">Kopā samaksāts</span>
+        <span id="modal-total" class="text-xl font-extrabold text-emerald-400">€0.00</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="modal-delete-btn" class="flex-1 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-sm font-bold transition-colors flex items-center justify-center gap-1.5">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span data-i18n="deleteReceiptBtn">Dzēst čeku</span>
+        </button>
+        <button onclick="closeReceiptModal()" data-i18n="closeBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold transition-colors">Aizvērt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD BUDGET MODAL -->
+  <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-sm w-full p-5 sm:p-6 border border-slate-700 fade-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 data-i18n="newBudgetTitle" class="text-base font-extrabold text-white">Jauns budžeta limits</h3>
+        <button onclick="closeBudgetModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div>
+        <label data-i18n="budgetTypeLabel" class="block text-xs font-semibold text-slate-400 mb-1">Tips</label>
+        <select id="new-budget-type" onchange="updateBudgetTargetOptions()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+          <option value="category" data-i18n="budgetTypeCategory">Lielā sadaļa</option>
+          <option value="store" data-i18n="budgetTypeStore">Veikals</option>
+        </select>
+      </div>
+      <div>
+        <label data-i18n="budgetTargetLabel" class="block text-xs font-semibold text-slate-400 mb-1">Mērķis</label>
+        <select id="new-budget-target" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white"></select>
+      </div>
+      <div>
+        <label data-i18n="budgetLimitLabel" class="block text-xs font-semibold text-slate-400 mb-1">Mēneša limits (€)</label>
+        <input id="new-budget-limit" type="number" step="5" min="1" placeholder="150" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeBudgetModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-bold">Atcelt</button>
+        <button onclick="saveNewBudget()" data-i18n="saveBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-bold">Saglabāt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPT WITH 20-LANGUAGE i18n -->
+  <script>
+    // --- 20 SUPPORTED LANGUAGES ---
+    const LANGUAGES = [
+      { code: 'lv', flag: '🇱🇻', name: 'Latviešu', dir: 'ltr' },
+      { code: 'lt', flag: '🇱🇹', name: 'Lietuvių', dir: 'ltr' },
+      { code: 'et', flag: '🇪🇪', name: 'Eesti', dir: 'ltr' },
+      { code: 'en', flag: '🇬🇧', name: 'English', dir: 'ltr' },
+      { code: 'de', flag: '🇩🇪', name: 'Deutsch', dir: 'ltr' },
+      { code: 'fr', flag: '🇫🇷', name: 'Français', dir: 'ltr' },
+      { code: 'es', flag: '🇪🇸', name: 'Español', dir: 'ltr' },
+      { code: 'it', flag: '🇮🇹', name: 'Italiano', dir: 'ltr' },
+      { code: 'pt', flag: '🇵🇹', name: 'Português', dir: 'ltr' },
+      { code: 'pl', flag: '🇵🇱', name: 'Polski', dir: 'ltr' },
+      { code: 'ru', flag: '🇷🇺', name: 'Русский', dir: 'ltr' },
+      { code: 'uk', flag: '🇺🇦', name: 'Українська', dir: 'ltr' },
+      { code: 'nl', flag: '🇳🇱', name: 'Nederlands', dir: 'ltr' },
+      { code: 'sv', flag: '🇸🇪', name: 'Svenska', dir: 'ltr' },
+      { code: 'fi', flag: '🇫🇮', name: 'Suomi', dir: 'ltr' },
+      { code: 'tr', flag: '🇹🇷', name: 'Türkçe', dir: 'ltr' },
+      { code: 'ar', flag: '🇸🇦', name: 'العربية', dir: 'rtl' },
+      { code: 'zh', flag: '🇨🇳', name: '中文', dir: 'ltr' },
+      { code: 'ja', flag: '🇯🇵', name: '日本語', dir: 'ltr' },
+      { code: 'ko', flag: '🇰🇷', name: '한국어', dir: 'ltr' }
+    ];
+
+    // Base English fallback + full translations for all 20 languages
+    const I18N = {
+      lv: {
+        appSubtitle: 'Finanšu un čeku platforma', languageLabel: 'Valoda',
+        navDashboard: 'Pārskats', navScan: 'Skenēt čeku', navHistory: 'Čeku vēsture', navBudgets: 'Budžeti un limiti',
+        navDashboardShort: 'Pārskats', navScanShort: 'Skenēt', navHistoryShort: 'Čeki', navBudgetsShort: 'Budžeti', mobileNew: 'Čeks',
+        autoSavedTitle: 'Dati saglabājas automātiski', autoSavedDesc: 'Visi čeki, budžeti un jaunie veikali tiek saglabāti tavā pārlūkā (localStorage).', resetDemo: 'Atjaunot demo datus',
+        dashTitle: 'Finanšu pārskats', dashSubtitle: 'Tavi tēriņi sadalīti pa 7 lielajām sadaļām un veikaliem', scanNewBtn: 'Skenēt jaunu čeku',
+        kpiTotal: 'Kopā iztērēts', kpiTotalSub: 'Visi saglabātie čeki', kpiCount: 'Čeku skaits', kpiAvg: 'Vidējais čeks', kpiAvgSub: 'Uz vienu pirkumu', kpiTopCat: 'Top sadaļa',
+        sectionsTitle: '7 lielās tēriņu sadaļas', autoSplitLabel: 'Automātiskais sadalījums',
+        duelTitle: 'Veikalu duelis', duelSub: 'Kurā veikalā tu atstāj vairāk naudas?', tieLabel: 'Neizšķirts!', moreLabel: 'vairāk',
+        chartCatTitle: 'Tēriņi pa 7 sadaļām', chartStoreTitle: 'Visi veikali (tēriņu salīdzinājums)', storeRegistryTitle: 'Dinamiskais veikalu saraksts',
+        scanTitle: 'Skenēt jaunu čeku', scanSub: 'Augšupielādē bildi vai izmēģini demo skenēšanu — jauni veikali automātiski pievienojas sarakstam!',
+        uploadTitle: 'Augšupielādēt čeka bildi', uploadSub: 'JPG, PNG vai kamera', quickDemoTitle: 'Ātrā AI demo skenēšana:', newBadge: 'jauns',
+        formTitle: 'Čeka dati (rediģējami)', clearForm: 'Notīrīt formu', formStoreLabel: 'Veikals (vari ierakstīt arī jaunu!)', formStorePlaceholder: 'Rimi, Elvi, K Senukai...',
+        formDateLabel: 'Datums', formItemsLabel: 'Preču rindas un sadaļas', addItemBtn: 'Pievienot preci', itemNamePlaceholder: 'Preces nosaukums',
+        formTotalLabel: 'Čeka kopsumma', saveReceiptBtn: 'Saglabāt čeku',
+        historyTitle: 'Čeku vēsture', historySub: 'Filtrē pēc veikala vai kādas no 7 lielajām sadaļām', searchPlaceholder: 'Meklēt preci vai veikalu...',
+        allStores: 'Visi veikali', allCategories: 'Visas sadaļas', noReceiptsFound: 'Nav atrasts neviens čeks pēc izvēlētajiem filtriem.',
+        budgetsTitle: 'Budžeti un brīdinājumi', budgetsSub: 'Zaļš (<80%), dzeltens brīdinājums (80–99%), sarkans pārsniegts (≥100%)', addLimitBtn: 'Pievienot limitu',
+        statusOk: 'Labi', statusWarn: 'Tuvojas limitam', statusOver: 'Limits pārsniegts!', spentLabel: 'Iztērēts:', limitLabel: 'Limits €',
+        modalTotalPaid: 'Kopā samaksāts', deleteReceiptBtn: 'Dzēst čeku', closeBtn: 'Aizvērt',
+        newBudgetTitle: 'Jauns budžeta limits', budgetTypeLabel: 'Tips', budgetTypeCategory: 'Lielā sadaļa', budgetTypeStore: 'Veikals',
+        budgetTargetLabel: 'Mērķis', budgetLimitLabel: 'Mēneša limits (€)', cancelBtn: 'Atcelt', saveBtn: 'Saglabāt',
+        storesCountSuffix: 'veikali reģistrā', receiptsSingular: 'čeks', receiptsPlural: 'čeki', itemsLabel: 'preces', dateLabel: 'Datums',
+        aiReading: 'AI nolasa čeku...', toastNewStore: 'Jauns veikals "{store}" automātiski pievienots sarakstam!', toastScanned: 'Čeks atpazīts ({store})!',
+        toastSaved: 'Čeks ({store}) saglabāts!', toastDeleted: 'Čeks izdzēsts.', toastReset: 'Demo dati atjaunoti!',
+        toastNeedStore: 'Lūdzu, norādi veikala nosaukumu!', toastNeedItem: 'Pievieno vismaz vienu preci ar cenu!', toastLimitSaved: 'Budžets "{target}" saglabāts!', toastInvalidLimit: 'Ievadi derīgu limita summu!',
+        cat_Veselība: 'Veselība', cat_Pārtika: 'Pārtika', cat_Autoserviss: 'Autoserviss', cat_Izklaide: 'Izklaide', cat_Neveselīgais: 'Neveselīgais', cat_Drēbes: 'Drēbes', cat_Elektronika: 'Elektronika',
+        desc_Veselība: 'Aptiekas, vitamīni, medicīna', desc_Pārtika: 'Ikdienas produkti un dārzeņi', desc_Autoserviss: 'Degviela, apkope, remonts', desc_Izklaide: 'Kino, kafija, pasākumi', desc_Neveselīgais: 'Alkohols, cigaretes, enerģijas dzērieni, 18+', desc_Drēbes: 'Apģērbs, apavi, aksesuāri', desc_Elektronika: 'Tehnika, gadžeti, kabeļi'
+      },
+      lt: {
+        appSubtitle: 'Finansų ir čekių platforma', languageLabel: 'Kalba',
+        navDashboard: 'Apžvalga', navScan: 'Skenuoti čekį', navHistory: 'Čekių istorija', navBudgets: 'Biudžetas ir limitai',
+        navDashboardShort: 'Apžvalga', navScanShort: 'Skenuoti', navHistoryShort: 'Čekiai', navBudgetsShort: 'Biudžetas', mobileNew: 'Čekis',
+        autoSavedTitle: 'Duomenys išsaugomi automatiškai', autoSavedDesc: 'Visi čekiai, biudžetai ir naujos parduotuvės saugomi naršyklėje (localStorage).', resetDemo: 'Atkurti demo duomenis',
+        dashTitle: 'Finansų apžvalga', dashSubtitle: 'Jūsų išlaidos suskirstytos į 7 pagrindines kategorijas ir parduotuves', scanNewBtn: 'Skenuoti naują čekį',
+        kpiTotal: 'Iš viso išleista', kpiTotalSub: 'Visi išsaugoti čekiai', kpiCount: 'Čekių skaičius', kpiAvg: 'Vidutinis čekis', kpiAvgSub: 'Vienam pirkimui', kpiTopCat: 'Top kategorija',
+        sectionsTitle: '7 pagrindinės kategorijos', autoSplitLabel: 'Automatinis skirstymas',
+        duelTitle: 'Parduotuvių dvikova', duelSub: 'Kurioje parduotuvėje išleidžiate daugiau?', tieLabel: 'Lygiosios!', moreLabel: 'daugiau',
+        chartCatTitle: 'Išlaidos pagal 7 kategorijas', chartStoreTitle: 'Visos parduotuvės (palyginimas)', storeRegistryTitle: 'Dinaminis parduotuvių sąrašas',
+        scanTitle: 'Skenuoti naują čekį', scanSub: 'Įkelkite nuotrauką arba išbandykite demo skenavimą — naujos parduotuvės pridedamos automatiškai!',
+        uploadTitle: 'Įkelti čekio nuotrauką', uploadSub: 'JPG, PNG arba kamera', quickDemoTitle: 'Greitas AI demo skenavimas:', newBadge: 'nauja',
+        formTitle: 'Čekio duomenys (redaguojami)', clearForm: 'Išvalyti formą', formStoreLabel: 'Parduotuvė (galite įrašyti naują!)', formStorePlaceholder: 'Rimi, Elvi, Maxima...',
+        formDateLabel: 'Data', formItemsLabel: 'Prekės ir kategorijos', addItemBtn: 'Pridėti prekę', itemNamePlaceholder: 'Prekės pavadinimas',
+        formTotalLabel: 'Čekio suma', saveReceiptBtn: 'Išsaugoti čekį',
+        historyTitle: 'Čekių istorija', historySub: 'Filtruokite pagal parduotuvę arba 7 kategorijas', searchPlaceholder: 'Ieškoti prekės ar parduotuvės...',
+        allStores: 'Visos parduotuvės', allCategories: 'Visos kategorijos', noReceiptsFound: 'Pagal pasirinktus filtrus čekių nerasta.',
+        budgetsTitle: 'Biudžetas ir įspėjimai', budgetsSub: 'Žalia (<80%), geltona (80–99%), raudona (≥100%)', addLimitBtn: 'Pridėti limitą',
+        statusOk: 'Gerai', statusWarn: 'Artėja prie limito', statusOver: 'Limitas viršytas!', spentLabel: 'Išleista:', limitLabel: 'Limitas €',
+        modalTotalPaid: 'Iš viso sumokėta', deleteReceiptBtn: 'Ištrinti čekį', closeBtn: 'Uždaryti',
+        newBudgetTitle: 'Naujas biudžeto limitas', budgetTypeLabel: 'Tipas', budgetTypeCategory: 'Kategorija', budgetTypeStore: 'Parduotuvė',
+        budgetTargetLabel: 'Tikslas', budgetLimitLabel: 'Mėnesio limitas (€)', cancelBtn: 'Atšaukti', saveBtn: 'Išsaugoti',
+        storesCountSuffix: 'parduotuvės sąraše', receiptsSingular: 'čekis', receiptsPlural: 'čekiai', itemsLabel: 'prekės', dateLabel: 'Data',
+        aiReading: 'AI skaito čekį...', toastNewStore: 'Nauja parduotuvė "{store}" automatiškai pridėta!', toastScanned: 'Čekis atpažintas ({store})!',
+        toastSaved: 'Čekis ({store}) išsaugotas!', toastDeleted: 'Čekis ištrintas.', toastReset: 'Demo duomenys atkurti!',
+        toastNeedStore: 'Įveskite parduotuvės pavadinimą!', toastNeedItem: 'Pridėkite bent vieną prekę su kaina!', toastLimitSaved: 'Biudžetas "{target}" išsaugotas!', toastInvalidLimit: 'Įveskite galiojantį limitą!',
+        cat_Veselība: 'Sveikata', cat_Pārtika: 'Maistas', cat_Autoserviss: 'Autoservisas', cat_Izklaide: 'Pramogos', cat_Neveselīgais: 'Nesveikas (18+)', cat_Drēbes: 'Drabužiai', cat_Elektronika: 'Elektronika',
+        desc_Veselība: 'Vaistinės, vitaminai, medicina', desc_Pārtika: 'Kasdieniai produktai ir daržovės', desc_Autoserviss: 'Kuras, priežiūra, remontas', desc_Izklaide: 'Kinas, kava, renginiai', desc_Neveselīgais: 'Alkoholis, cigaretės, energiniai gėrimai, 18+', desc_Drēbes: 'Drabužiai, avalynė, aksesuarai', desc_Elektronika: 'Technika, įrenginiai, kabeliai'
+      },
+      et: {
+        appSubtitle: 'Finants- ja tšekirakendus', languageLabel: 'Keel',
+        navDashboard: 'Ülevaade', navScan: 'Skanni tšekk', navHistory: 'Tšekkide ajalugu', navBudgets: 'Eelarved ja limiidid',
+        navDashboardShort: 'Ülevaade', navScanShort: 'Skanni', navHistoryShort: 'Tšekid', navBudgetsShort: 'Eelarve', mobileNew: 'Tšekk',
+        autoSavedTitle: 'Andmed salvestuvad automaatselt', autoSavedDesc: 'Kõik tšekid, eelarved ja uued poed salvestatakse brauseris (localStorage).', resetDemo: 'Taasta demoandmed',
+        dashTitle: 'Finantsülevaade', dashSubtitle: 'Sinu kulutused jaotatuna 7 suure kategooria ja poe vahel', scanNewBtn: 'Skanni uus tšekk',
+        kpiTotal: 'Kokku kulutatud', kpiTotalSub: 'Kõik salvestatud tšekid', kpiCount: 'Tšekkide arv', kpiAvg: 'Keskmine tšekk', kpiAvgSub: 'Ühe ostu kohta', kpiTopCat: 'Top kategooria',
+        sectionsTitle: '7 suurt kulukategooriat', autoSplitLabel: 'Automaatne jaotus',
+        duelTitle: 'Poodide duell', duelSub: 'Kummas poes kulutad rohkem raha?', tieLabel: 'Viik!', moreLabel: 'rohkem',
+        chartCatTitle: 'Kulud 7 kategooria kaupa', chartStoreTitle: 'Kõik poed (võrdlus)', storeRegistryTitle: 'Dünaamiline poodide nimekiri',
+        scanTitle: 'Skanni uus tšekk', scanSub: 'Laadi pilt üles või proovi demoskannimist — uued poed lisanduvad automaatselt!',
+        uploadTitle: 'Laadi tšeki pilt üles', uploadSub: 'JPG, PNG või kaamera', quickDemoTitle: 'Kiire AI demoskannimine:', newBadge: 'uus',
+        formTitle: 'Tšeki andmed (muudetavad)', clearForm: 'Tühjenda vorm', formStoreLabel: 'Pood (võid sisestada ka uue!)', formStorePlaceholder: 'Rimi, Elvi, Maxima...',
+        formDateLabel: 'Kuupäev', formItemsLabel: 'Tooted ja kategooriad', addItemBtn: 'Lisa toode', itemNamePlaceholder: 'Toote nimi',
+        formTotalLabel: 'Tšeki kogusumma', saveReceiptBtn: 'Salvesta tšekk',
+        historyTitle: 'Tšekkide ajalugu', historySub: 'Filtreeri poe või 7 kategooria järgi', searchPlaceholder: 'Otsi toodet või poodi...',
+        allStores: 'Kõik poed', allCategories: 'Kõik kategooriad', noReceiptsFound: 'Valitud filtritega tšekke ei leitud.',
+        budgetsTitle: 'Eelarved ja hoiatused', budgetsSub: 'Roheline (<80%), kollane (80–99%), punane (≥100%)', addLimitBtn: 'Lisa limiit',
+        statusOk: 'Korras', statusWarn: 'Limiit läheneb', statusOver: 'Limiit ületatud!', spentLabel: 'Kulutatud:', limitLabel: 'Limiit €',
+        modalTotalPaid: 'Kokku makstud', deleteReceiptBtn: 'Kustuta tšekk', closeBtn: 'Sulge',
+        newBudgetTitle: 'Uus eelarvelimiit', budgetTypeLabel: 'Tüüp', budgetTypeCategory: 'Kategooria', budgetTypeStore: 'Pood',
+        budgetTargetLabel: 'Eesmärk', budgetLimitLabel: 'Kuulimiit (€)', cancelBtn: 'Tühista', saveBtn: 'Salvesta',
+        storesCountSuffix: 'poodi nimekirjas', receiptsSingular: 'tšekk', receiptsPlural: 'tšekki', itemsLabel: 'toodet', dateLabel: 'Kuupäev',
+        aiReading: 'AI loeb tšekki...', toastNewStore: 'Uus pood "{store}" lisati automaatselt!', toastScanned: 'Tšekk tuvastatud ({store})!',
+        toastSaved: 'Tšekk ({store}) salvestatud!', toastDeleted: 'Tšekk kustutatud.', toastReset: 'Demoandmed taastatud!',
+        toastNeedStore: 'Sisesta poe nimi!', toastNeedItem: 'Lisa vähemalt üks toode hinnaga!', toastLimitSaved: 'Eelarve "{target}" salvestatud!', toastInvalidLimit: 'Sisesta kehtiv limiit!',
+        cat_Veselība: 'Tervis', cat_Pārtika: 'Toit', cat_Autoserviss: 'Autoteenindus', cat_Izklaide: 'Meelelahutus', cat_Neveselīgais: 'Ebatervislik (18+)', cat_Drēbes: 'Riided', cat_Elektronika: 'Elektroonika',
+        desc_Veselība: 'Apteegid, vitamiinid, meditsiin', desc_Pārtika: 'Igapäevane toit ja köögiviljad', desc_Autoserviss: 'Kütus, hooldus, remont', desc_Izklaide: 'Kino, kohv, üritused', desc_Neveselīgais: 'Alkohol, sigaretid, energiajoogid, 18+', desc_Drēbes: 'Riided, jalanõud, aksessuaarid', desc_Elektronika: 'Tehnika, vidinad, kaablid'
+      },
+      en: {
+        appSubtitle: 'Finance & receipt platform', languageLabel: 'Language',
+        navDashboard: 'Dashboard', navScan: 'Scan receipt', navHistory: 'Receipt history', navBudgets: 'Budgets & limits',
+        navDashboardShort: 'Overview', navScanShort: 'Scan', navHistoryShort: 'Receipts', navBudgetsShort: 'Budgets', mobileNew: 'New',
+        autoSavedTitle: 'Data saved automatically', autoSavedDesc: 'All receipts, budgets and new stores are saved in your browser (localStorage).', resetDemo: 'Reset demo data',
+        dashTitle: 'Financial overview', dashSubtitle: 'Your spending organized across 7 major categories and stores', scanNewBtn: 'Scan new receipt',
+        kpiTotal: 'Total spent', kpiTotalSub: 'All saved receipts', kpiCount: 'Receipts count', kpiAvg: 'Average receipt', kpiAvgSub: 'Per purchase', kpiTopCat: 'Top category',
+        sectionsTitle: '7 major spending categories', autoSplitLabel: 'Automatic split',
+        duelTitle: 'Store duel', duelSub: 'Which store do you spend more at?', tieLabel: 'Tie!', moreLabel: 'more',
+        chartCatTitle: 'Spending by 7 categories', chartStoreTitle: 'All stores (comparison)', storeRegistryTitle: 'Dynamic store registry',
+        scanTitle: 'Scan new receipt', scanSub: 'Upload a photo or try demo scanning — new stores are added automatically!',
+        uploadTitle: 'Upload receipt photo', uploadSub: 'JPG, PNG or camera', quickDemoTitle: 'Quick AI demo scan:', newBadge: 'new',
+        formTitle: 'Receipt data (editable)', clearForm: 'Clear form', formStoreLabel: 'Store (you can type a new one!)', formStorePlaceholder: 'Rimi, Elvi, Maxima...',
+        formDateLabel: 'Date', formItemsLabel: 'Line items & categories', addItemBtn: 'Add item', itemNamePlaceholder: 'Item name',
+        formTotalLabel: 'Receipt total', saveReceiptBtn: 'Save receipt',
+        historyTitle: 'Receipt history', historySub: 'Filter by store or any of the 7 categories', searchPlaceholder: 'Search item or store...',
+        allStores: 'All stores', allCategories: 'All categories', noReceiptsFound: 'No receipts match the selected filters.',
+        budgetsTitle: 'Budgets & alerts', budgetsSub: 'Green (<80%), amber warning (80–99%), red exceeded (≥100%)', addLimitBtn: 'Add limit',
+        statusOk: 'On track', statusWarn: 'Approaching limit', statusOver: 'Limit exceeded!', spentLabel: 'Spent:', limitLabel: 'Limit €',
+        modalTotalPaid: 'Total paid', deleteReceiptBtn: 'Delete receipt', closeBtn: 'Close',
+        newBudgetTitle: 'New budget limit', budgetTypeLabel: 'Type', budgetTypeCategory: 'Category', budgetTypeStore: 'Store',
+        budgetTargetLabel: 'Target', budgetLimitLabel: 'Monthly limit (€)', cancelBtn: 'Cancel', saveBtn: 'Save',
+        storesCountSuffix: 'stores registered', receiptsSingular: 'receipt', receiptsPlural: 'receipts', itemsLabel: 'items', dateLabel: 'Date',
+        aiReading: 'AI reading receipt...', toastNewStore: 'New store "{store}" added automatically!', toastScanned: 'Receipt recognized ({store})!',
+        toastSaved: 'Receipt ({store}) saved!', toastDeleted: 'Receipt deleted.', toastReset: 'Demo data restored!',
+        toastNeedStore: 'Please enter a store name!', toastNeedItem: 'Add at least one item with a price!', toastLimitSaved: 'Budget "{target}" saved!', toastInvalidLimit: 'Enter a valid limit!',
+        cat_Veselība: 'Health', cat_Pārtika: 'Food', cat_Autoserviss: 'Auto Service', cat_Izklaide: 'Entertainment', cat_Neveselīgais: 'Unhealthy (18+)', cat_Drēbes: 'Clothing', cat_Elektronika: 'Electronics',
+        desc_Veselība: 'Pharmacy, vitamins, medicine', desc_Pārtika: 'Groceries and fresh produce', desc_Autoserviss: 'Fuel, maintenance, repairs', desc_Izklaide: 'Cinema, coffee, events', desc_Neveselīgais: 'Alcohol, cigarettes, energy drinks, 18+', desc_Drēbes: 'Apparel, shoes, accessories', desc_Elektronika: 'Tech, gadgets, cables'
+      },
+      de: {
+        navDashboard: 'Übersicht', navScan: 'Beleg scannen', navHistory: 'Verlauf', navBudgets: 'Budgets', dashTitle: 'Finanzübersicht',
+        scanTitle: 'Beleg scannen', historyTitle: 'Belegverlauf', budgetsTitle: 'Budgets & Warnungen', saveReceiptBtn: 'Speichern', languageLabel: 'Sprache',
+        cat_Veselība: 'Gesundheit', cat_Pārtika: 'Lebensmittel', cat_Autoserviss: 'Autoservice', cat_Izklaide: 'Unterhaltung', cat_Neveselīgais: 'Ungesund (18+)', cat_Drēbes: 'Kleidung', cat_Elektronika: 'Elektronik'
+      },
+      fr: {
+        navDashboard: 'Aperçu', navScan: 'Scanner', navHistory: 'Historique', navBudgets: 'Budgets', dashTitle: 'Aperçu financier',
+        scanTitle: 'Scanner un reçu', historyTitle: 'Historique des reçus', budgetsTitle: 'Budgets et alertes', saveReceiptBtn: 'Enregistrer', languageLabel: 'Langue',
+        cat_Veselība: 'Santé', cat_Pārtika: 'Alimentation', cat_Autoserviss: 'Garage auto', cat_Izklaide: 'Loisirs', cat_Neveselīgais: 'Malsain (18+)', cat_Drēbes: 'Vêtements', cat_Elektronika: 'Électronique'
+      },
+      es: {
+        navDashboard: 'Resumen', navScan: 'Escanear', navHistory: 'Historial', navBudgets: 'Presupuestos', dashTitle: 'Resumen financiero',
+        scanTitle: 'Escanear recibo', historyTitle: 'Historial de recibos', budgetsTitle: 'Presupuestos y alertas', saveReceiptBtn: 'Guardar', languageLabel: 'Idioma',
+        cat_Veselība: 'Salud', cat_Pārtika: 'Alimentación', cat_Autoserviss: 'Taller auto', cat_Izklaide: 'Ocio', cat_Neveselīgais: 'No saludable (18+)', cat_Drēbes: 'Ropa', cat_Elektronika: 'Electrónica'
+      },
+      it: {
+        navDashboard: 'Panoramica', navScan: 'Scansiona', navHistory: 'Cronologia', navBudgets: 'Budget', dashTitle: 'Panoramica finanziaria',
+        scanTitle: 'Scansiona scontrino', historyTitle: 'Cronologia scontrini', budgetsTitle: 'Budget e avvisi', saveReceiptBtn: 'Salva', languageLabel: 'Lingua',
+        cat_Veselība: 'Salute', cat_Pārtika: 'Alimentari', cat_Autoserviss: 'Autofficina', cat_Izklaide: 'Intrattenimento', cat_Neveselīgais: 'Non sano (18+)', cat_Drēbes: 'Abbigliamento', cat_Elektronika: 'Elettronica'
+      },
+      pt: {
+        navDashboard: 'Resumo', navScan: 'Digitalizar', navHistory: 'Histórico', navBudgets: 'Orçamentos', dashTitle: 'Resumo financeiro',
+        scanTitle: 'Digitalizar recibo', historyTitle: 'Histórico de recibos', budgetsTitle: 'Orçamentos e alertas', saveReceiptBtn: 'Guardar', languageLabel: 'Idioma',
+        cat_Veselība: 'Saúde', cat_Pārtika: 'Alimentação', cat_Autoserviss: 'Oficina auto', cat_Izklaide: 'Lazer', cat_Neveselīgais: 'Não saudável (18+)', cat_Drēbes: 'Roupa', cat_Elektronika: 'Eletrónica'
+      },
+      pl: {
+        navDashboard: 'Przegląd', navScan: 'Skanuj paragon', navHistory: 'Historia', navBudgets: 'Budżety', dashTitle: 'Przegląd finansów',
+        scanTitle: 'Skanuj paragon', historyTitle: 'Historia paragonów', budgetsTitle: 'Budżety i alerty', saveReceiptBtn: 'Zapisz', languageLabel: 'Język',
+        cat_Veselība: 'Zdrowie', cat_Pārtika: 'Żywność', cat_Autoserviss: 'Serwis auto', cat_Izklaide: 'Rozrywka', cat_Neveselīgais: 'Niezdrowe (18+)', cat_Drēbes: 'Odzież', cat_Elektronika: 'Elektronika'
+      },
+      ru: {
+        navDashboard: 'Обзор', navScan: 'Сканировать', navHistory: 'История', navBudgets: 'Бюджеты', dashTitle: 'Финансовый обзор',
+        scanTitle: 'Сканировать чек', historyTitle: 'История чеков', budgetsTitle: 'Бюджеты и лимиты', saveReceiptBtn: 'Сохранить', languageLabel: 'Язык',
+        cat_Veselība: 'Здоровье', cat_Pārtika: 'Продукты', cat_Autoserviss: 'Автосервис', cat_Izklaide: 'Развлечения', cat_Neveselīgais: 'Вредное (18+)', cat_Drēbes: 'Одежда', cat_Elektronika: 'Электроника'
+      },
+      uk: {
+        navDashboard: 'Огляд', navScan: 'Сканувати', navHistory: 'Історія', navBudgets: 'Бюджети', dashTitle: 'Фінансовий огляд',
+        scanTitle: 'Сканувати чек', historyTitle: 'Історія чеків', budgetsTitle: 'Бюджети та ліміти', saveReceiptBtn: 'Зберегти', languageLabel: 'Мова',
+        cat_Veselība: 'Здоров’я', cat_Pārtika: 'Продукти', cat_Autoserviss: 'Автосервіс', cat_Izklaide: 'Розваги', cat_Neveselīgais: 'Шкідливе (18+)', cat_Drēbes: 'Одяг', cat_Elektronika: 'Електроніка'
+      },
+      nl: {
+        navDashboard: 'Overzicht', navScan: 'Scannen', navHistory: 'Geschiedenis', navBudgets: 'Budgetten', dashTitle: 'Financieel overzicht',
+        scanTitle: 'Bon scannen', historyTitle: 'Bonnengeschiedenis', budgetsTitle: 'Budgetten & meldingen', saveReceiptBtn: 'Opslaan', languageLabel: 'Taal',
+        cat_Veselība: 'Gezondheid', cat_Pārtika: 'Voeding', cat_Autoserviss: 'Autoservice', cat_Izklaide: 'Entertainment', cat_Neveselīgais: 'Ongezond (18+)', cat_Drēbes: 'Kleding', cat_Elektronika: 'Elektronica'
+      },
+      sv: {
+        navDashboard: 'Översikt', navScan: 'Skanna', navHistory: 'Historik', navBudgets: 'Budgetar', dashTitle: 'Finansiell översikt',
+        scanTitle: 'Skanna kvitto', historyTitle: 'Kvittohistorik', budgetsTitle: 'Budgetar & varningar', saveReceiptBtn: 'Spara', languageLabel: 'Språk',
+        cat_Veselība: 'Hälsa', cat_Pārtika: 'Mat', cat_Autoserviss: 'Bilservice', cat_Izklaide: 'Nöje', cat_Neveselīgais: 'Ohälsosamt (18+)', cat_Drēbes: 'Kläder', cat_Elektronika: 'Elektronik'
+      },
+      fi: {
+        navDashboard: 'Yleiskatsaus', navScan: 'Skannaa', navHistory: 'Historia', navBudgets: 'Budjetit', dashTitle: 'Talouskatsaus',
+        scanTitle: 'Skannaa kuitti', historyTitle: 'Kuittihistoria', budgetsTitle: 'Budjetit ja hälytykset', saveReceiptBtn: 'Tallenna', languageLabel: 'Kieli',
+        cat_Veselība: 'Terveys', cat_Pārtika: 'Ruoka', cat_Autoserviss: 'Autohuolto', cat_Izklaide: 'Viihde', cat_Neveselīgais: 'Epäterveellinen (18+)', cat_Drēbes: 'Vaatteet', cat_Elektronika: 'Elektroniikka'
+      },
+      tr: {
+        navDashboard: 'Özet', navScan: 'Fiş tara', navHistory: 'Geçmiş', navBudgets: 'Bütçeler', dashTitle: 'Finansal özet',
+        scanTitle: 'Fiş tara', historyTitle: 'Fiş geçmişi', budgetsTitle: 'Bütçeler ve uyarılar', saveReceiptBtn: 'Kaydet', languageLabel: 'Dil',
+        cat_Veselība: 'Sağlık', cat_Pārtika: 'Gıda', cat_Autoserviss: 'Oto servis', cat_Izklaide: 'Eğlence', cat_Neveselīgais: 'Sağlıksız (18+)', cat_Drēbes: 'Giyim', cat_Elektronika: 'Elektronik'
+      },
+      ar: {
+        navDashboard: 'نظرة عامة', navScan: 'مسح الإيصال', navHistory: 'السجل', navBudgets: 'الميزانيات', dashTitle: 'نظرة مالية عامة',
+        scanTitle: 'مسح إيصال جديد', historyTitle: 'سجل الإيصالات', budgetsTitle: 'الميزانيات والتنبيهات', saveReceiptBtn: 'حفظ', languageLabel: 'اللغة',
+        cat_Veselība: 'الصحة', cat_Pārtika: 'الطعام', cat_Autoserviss: 'صيانة السيارات', cat_Izklaide: 'الترفيه', cat_Neveselīgais: 'غير صحي (18+)', cat_Drēbes: 'الملابس', cat_Elektronika: 'الإلكترونيات'
+      },
+      zh: {
+        navDashboard: '概览', navScan: '扫描小票', navHistory: '历史记录', navBudgets: '预算与限额', dashTitle: '财务概览',
+        scanTitle: '扫描新小票', historyTitle: '小票历史', budgetsTitle: '预算与预警', saveReceiptBtn: '保存小票', languageLabel: '语言',
+        cat_Veselība: '健康', cat_Pārtika: '食品', cat_Autoserviss: '汽车服务', cat_Izklaide: '娱乐', cat_Neveselīgais: '不健康 (18+)', cat_Drēbes: '服装', cat_Elektronika: '电子产品'
+      },
+      ja: {
+        navDashboard: '概要', navScan: 'スキャン', navHistory: '履歴', navBudgets: '予算と上限', dashTitle: '財務概要',
+        scanTitle: 'レシートをスキャン', historyTitle: 'レシート履歴', budgetsTitle: '予算とアラート', saveReceiptBtn: '保存', languageLabel: '言語',
+        cat_Veselība: '健康', cat_Pārtika: '食料品', cat_Autoserviss: '自動車整備', cat_Izklaide: '娯楽', cat_Neveselīgais: '嗜好品 (18+)', cat_Drēbes: '衣類', cat_Elektronika: '家電'
+      },
+      ko: {
+        navDashboard: '요약', navScan: '영수증 스캔', navHistory: '내역', navBudgets: '예산 및 한도', dashTitle: '재무 요약',
+        scanTitle: '새 영수증 스캔', historyTitle: '영수증 내역', budgetsTitle: '예산 및 알림', saveReceiptBtn: '저장', languageLabel: '언어',
+        cat_Veselība: '건강', cat_Pārtika: '식료품', cat_Autoserviss: '자동차 정비', cat_Izklaide: '엔터테인먼트', cat_Neveselīgais: '유해품 (18+)', cat_Drēbes: '의류', cat_Elektronika: '전자제품'
+      }
+    };
+
+    let currentLang = 'lv';
+
+    function t(key, vars = {}) {
+      const dict = I18N[currentLang] || I18N.lv;
+      let text = dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : (I18N.lv[key] || key));
+      Object.entries(vars).forEach(([k, v]) => {
+        text = text.replaceAll(`{${k}}`, v);
+      });
+      return text;
+    }
+
+    function catLabel(internalCat) {
+      return t(`cat_${internalCat}`);
+    }
+
+    function catDesc(internalCat) {
+      return t(`desc_${internalCat}`);
+    }
+
+    function initLanguageSelectors() {
+      const options = LANGUAGES.map(l => `<option value="${l.code}">${l.flag} ${l.name}</option>`).join('');
+      document.querySelectorAll('.lang-select').forEach(sel => {
+        sel.innerHTML = options;
+        sel.value = currentLang;
+      });
+    }
+
+    function setLanguage(code) {
+      const langObj = LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
+      currentLang = langObj.code;
+      try { localStorage.setItem('ceku_analize_lang', currentLang); } catch (e) {}
+
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = langObj.dir || 'ltr';
+      document.querySelectorAll('.lang-select').forEach(sel => sel.value = currentLang);
+
+      applyTranslations();
+      syncStoreDropdowns();
+      syncCategoryDropdowns();
+      refreshFormItemSelectLabels();
+      renderDashboard();
+      renderHistory();
+      renderBudgets();
+      lucide.createIcons();
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        el.setAttribute('placeholder', t(key));
+      });
+    }
+
+    function refreshFormItemSelectLabels() {
+      document.querySelectorAll('#form-items-container .item-row select').forEach(sel => {
+        const val = sel.value;
+        sel.innerHTML = CATEGORIES.map(c => `<option value="${c}" ${c === val ? 'selected' : ''}>${catLabel(c)}</option>`).join('');
+      });
+      document.querySelectorAll('#form-items-container .item-row input[type="text"]').forEach(inp => {
+        inp.setAttribute('placeholder', t('itemNamePlaceholder'));
+      });
+    }
+
+    // --- CORE 7 MAJOR SECTIONS (INTERNAL KEYS NEVER CHANGE) ---
+    const CATEGORIES = ['Veselība', 'Pārtika', 'Autoserviss', 'Izklaide', 'Neveselīgais', 'Drēbes', 'Elektronika'];
+
+    const CATEGORY_COLORS = {
+      'Veselība': '#06B6D4',
+      'Pārtika': '#10B981',
+      'Autoserviss': '#F97316',
+      'Izklaide': '#8B5CF6',
+      'Neveselīgais': '#F43F5E',
+      'Drēbes': '#EC4899',
+      'Elektronika': '#3B82F6'
+    };
+
+    const CATEGORY_ICONS = {
+      'Veselība': 'heart-pulse',
+      'Pārtika': 'shopping-basket',
+      'Autoserviss': 'wrench',
+      'Izklaide': 'ticket',
+      'Neveselīgais': 'flame',
+      'Drēbes': 'shirt',
+      'Elektronika': 'cpu'
+    };
+
+    const AUTO_STORE_PALETTE = [
+      '#14B8A6', '#F59E0B', '#EC4899', '#6366F1', '#84CC16',
+      '#0EA5E9', '#D946EF', '#FB7185', '#2DD4BF', '#A3E635'
+    ];
+
+    const DEFAULT_STORES = [
+      { name: 'Rimi', color: '#F43F5E' },
+      { name: 'Maxima', color: '#3B82F6' },
+      { name: 'Circle K', color: '#8B5CF6' },
+      { name: 'BENU Aptieka', color: '#06B6D4' },
+      { name: 'Forum Cinemas', color: '#A855F7' },
+      { name: 'Auto Serviss Pro', color: '#F97316' },
+      { name: 'Zara', color: '#EC4899' },
+      { name: '1a.lv', color: '#0EA5E9' }
+    ];
+
+    const DEFAULT_RECEIPTS = [
+      { id: 'r1', store: 'Rimi', date: '2026-12-28', items: [
+        { name: 'Piens Baltais 1L', price: 1.49, category: 'Pārtika' },
+        { name: 'Vistas fileja 1kg', price: 6.89, category: 'Pārtika' },
+        { name: 'Sarkanvīns Rioja 0.75L (18+)', price: 12.99, category: 'Neveselīgais' },
+        { name: 'Avokado (2 gab.)', price: 3.10, category: 'Pārtika' }
+      ]},
+      { id: 'r2', store: 'Maxima', date: '2026-12-27', items: [
+        { name: 'Sviests Exporta 200g', price: 2.59, category: 'Pārtika' },
+        { name: 'Kafijas pupiņas Lavazza 1kg', price: 16.99, category: 'Izklaide' },
+        { name: 'Alus Mežpils (4 gab., 18+)', price: 6.76, category: 'Neveselīgais' },
+        { name: 'Red Bull 0.25L (18+)', price: 1.89, category: 'Neveselīgais' }
+      ]},
+      { id: 'r3', store: 'BENU Aptieka', date: '2026-12-25', items: [
+        { name: 'Vitamīns D3 4000 SV', price: 14.50, category: 'Veselība' },
+        { name: 'Magnijs + B6', price: 11.20, category: 'Veselība' }
+      ]},
+      { id: 'r4', store: 'Circle K', date: '2026-12-24', items: [
+        { name: 'Degviela 95 Miles 40L', price: 66.80, category: 'Autoserviss' },
+        { name: 'Cigaretes (18+)', price: 4.90, category: 'Neveselīgais' },
+        { name: 'Kafija XL', price: 3.20, category: 'Izklaide' }
+      ]},
+      { id: 'r5', store: 'Forum Cinemas', date: '2026-12-22', items: [
+        { name: 'Kino biļetes (2 gab.)', price: 24.00, category: 'Izklaide' },
+        { name: 'Popkorns un dzērieni', price: 12.50, category: 'Izklaide' }
+      ]},
+      { id: 'r6', store: 'Auto Serviss Pro', date: '2026-12-20', items: [
+        { name: 'Eļļas un filtru maiņa', price: 95.00, category: 'Autoserviss' },
+        { name: 'Riteņu balansēšana', price: 32.00, category: 'Autoserviss' }
+      ]},
+      { id: 'r7', store: 'Zara', date: '2026-12-14', items: [
+        { name: 'Ziemas jaka', price: 79.95, category: 'Drēbes' },
+        { name: 'Kokvilnas T-krekls', price: 15.95, category: 'Drēbes' }
+      ]},
+      { id: 'r8', store: '1a.lv', date: '2026-12-12', items: [
+        { name: 'USB-C kabelis', price: 12.90, category: 'Elektronika' },
+        { name: 'Bezvadu austiņas', price: 49.00, category: 'Elektronika' }
+      ]}
+    ];
+
+    const DEFAULT_BUDGETS = [
+      { id: 'b1', type: 'category', target: 'Veselība', limit: 60 },
+      { id: 'b2', type: 'category', target: 'Pārtika', limit: 250 },
+      { id: 'b3', type: 'category', target: 'Autoserviss', limit: 220 },
+      { id: 'b4', type: 'category', target: 'Izklaide', limit: 70 },
+      { id: 'b5', type: 'category', target: 'Neveselīgais', limit: 35 },
+      { id: 'b6', type: 'category', target: 'Drēbes', limit: 120 },
+      { id: 'b7', type: 'category', target: 'Elektronika', limit: 100 }
+    ];
+
+    const DEMO_SCAN_TEMPLATES = {
+      'Rimi': [
+        { name: 'Piens Baltais 1L', price: 1.49, category: 'Pārtika' },
+        { name: 'Sarkanvīns 0.75L (18+)', price: 11.99, category: 'Neveselīgais' },
+        { name: 'Red Bull 0.25L (18+)', price: 1.89, category: 'Neveselīgais' }
+      ],
+      'Maxima': [
+        { name: 'Vistas fileja 800g', price: 5.49, category: 'Pārtika' },
+        { name: 'Alus iepakojums (18+)', price: 7.49, category: 'Neveselīgais' },
+        { name: 'C vitamīns', price: 4.50, category: 'Veselība' }
+      ],
+      'Elvi': [
+        { name: 'Saldskābmaize Elvi', price: 1.79, category: 'Pārtika' },
+        { name: 'Sviests Exporta 200g', price: 2.65, category: 'Pārtika' },
+        { name: 'Kafija Jacobs 250g', price: 5.49, category: 'Izklaide' }
+      ],
+      'Top!': [
+        { name: 'Maize Kliju 300g', price: 1.29, category: 'Pārtika' },
+        { name: 'Banāni 1.2kg', price: 1.99, category: 'Pārtika' },
+        { name: 'Monster 0.5L (18+)', price: 2.29, category: 'Neveselīgais' }
+      ],
+      'Zara': [
+        { name: 'Džinsi Slim Fit', price: 39.95, category: 'Drēbes' },
+        { name: 'Vilnas šalle', price: 19.95, category: 'Drēbes' }
+      ],
+      '1a.lv': [
+        { name: 'Bezvadu pele Logitech', price: 29.90, category: 'Elektronika' },
+        { name: 'Powerbank 10000mAh', price: 24.50, category: 'Elektronika' }
+      ]
+    };
+
+    // --- STATE ---
+    let stores = [], receipts = [], budgets = [];
+    let categoryChartInstance = null, storeChartInstance = null;
+
+    const formatEUR = val => '€' + Number(val || 0).toFixed(2);
+    const getCategoryColor = cat => CATEGORY_COLORS[cat] || '#64748B';
+    const getCategoryBadgeStyle = cat => { const c = getCategoryColor(cat); return `background-color:${c}22; color:${c}; border:1px solid ${c}44;`; };
+    const getStoreColor = name => (stores.find(s => s.name.toLowerCase() === String(name).toLowerCase()) || {}).color || '#64748B';
+    const getStoreBadgeStyle = name => { const c = getStoreColor(name); return `background-color:${c}22; color:${c}; border:1px solid ${c}55;`; };
+    const getReceiptTotal = r => (r.items || []).reduce((sum, item) => sum + Number(item.price || 0), 0);
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-300',
+        warning: 'bg-amber-950/95 border-amber-500/40 text-amber-300',
+        info: 'bg-cyan-950/95 border-cyan-500/40 text-cyan-300'
+      };
+      const icon = type === 'warning' ? 'alert-triangle' : (type === 'info' ? 'info' : 'check-circle-2');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md fade-in ${colors[type] || colors.success}`;
+      toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem('ceku_analize_stores_v4', JSON.stringify(stores));
+        localStorage.setItem('ceku_analize_receipts_v4', JSON.stringify(receipts));
+        localStorage.setItem('ceku_analize_budgets_v4', JSON.stringify(budgets));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        currentLang = localStorage.getItem('ceku_analize_lang') || 'lv';
+        if (!LANGUAGES.some(l => l.code === currentLang)) currentLang = 'lv';
+        stores = JSON.parse(localStorage.getItem('ceku_analize_stores_v4')) || JSON.parse(JSON.stringify(DEFAULT_STORES));
+        receipts = JSON.parse(localStorage.getItem('ceku_analize_receipts_v4')) || JSON.parse(JSON.stringify(DEFAULT_RECEIPTS));
+        budgets = JSON.parse(localStorage.getItem('ceku_analize_budgets_v4')) || JSON.parse(JSON.stringify(DEFAULT_BUDGETS));
+      } catch (e) {
+        stores = JSON.parse(JSON.stringify(DEFAULT_STORES));
+        receipts = JSON.parse(JSON.stringify(DEFAULT_RECEIPTS));
+        budgets = JSON.parse(JSON.stringify(DEFAULT_BUDGETS));
+      }
+    }
+
+    function resetDemoData() {
+      stores = JSON.parse(JSON.stringify(DEFAULT_STORES));
+      receipts = JSON.parse(JSON.stringify(DEFAULT_RECEIPTS));
+      budgets = JSON.parse(JSON.stringify(DEFAULT_BUDGETS));
+      persistState();
+      syncStoreDropdowns();
+      renderDashboard();
+      renderHistory();
+      renderBudgets();
+      showToast(t('toastReset'), 'info');
+    }
+
+    function ensureStoreExists(rawName, silent = false) {
+      const cleanName = String(rawName || '').trim();
+      if (!cleanName) return 'Cits';
+      const existing = stores.find(s => s.name.toLowerCase() === cleanName.toLowerCase());
+      if (existing) return existing.name;
+      stores.push({ name: cleanName, color: AUTO_STORE_PALETTE[stores.length % AUTO_STORE_PALETTE.length] });
+      persistState();
+      syncStoreDropdowns();
+      if (!silent) showToast(t('toastNewStore', { store: cleanName }), 'info');
+      return cleanName;
+    }
+
+    function syncStoreDropdowns() {
+      const dl = document.getElementById('store-options-datalist');
+      if (dl) dl.innerHTML = stores.map(s => `<option value="${s.name}"></option>`).join('');
+      const filter = document.getElementById('history-store-filter');
+      if (filter) {
+        const prev = filter.value || 'all';
+        filter.innerHTML = `<option value="all">${t('allStores')}</option>` + stores.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+        if ([...filter.options].some(o => o.value === prev)) filter.value = prev;
+      }
+    }
+
+    function syncCategoryDropdowns() {
+      const filter = document.getElementById('history-cat-filter');
+      if (filter) {
+        const prev = filter.value || 'all';
+        filter.innerHTML = `<option value="all">${t('allCategories')}</option>` + CATEGORIES.map(c => `<option value="${c}">${catLabel(c)}</option>`).join('');
+        if ([...filter.options].some(o => o.value === prev)) filter.value = prev;
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+      if (tabId === 'dashboard') renderDashboard();
+      if (tabId === 'history') renderHistory();
+      if (tabId === 'budgets') renderBudgets();
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      let totalSpent = 0;
+      const storeStats = {}, catStats = {};
+      CATEGORIES.forEach(c => catStats[c] = 0);
+
+      receipts.forEach(r => {
+        const rt = getReceiptTotal(r);
+        totalSpent += rt;
+        if (!storeStats[r.store]) storeStats[r.store] = { store: r.store, total: 0, count: 0 };
+        storeStats[r.store].total += rt;
+        storeStats[r.store].count += 1;
+        (r.items || []).forEach(i => { catStats[i.category] = (catStats[i.category] || 0) + Number(i.price || 0); });
+      });
+
+      document.getElementById('kpi-total').textContent = formatEUR(totalSpent);
+      document.getElementById('kpi-count').textContent = receipts.length;
+      document.getElementById('kpi-stores-count').textContent = `${stores.length} ${t('storesCountSuffix')}`;
+      document.getElementById('kpi-avg').textContent = formatEUR(receipts.length ? totalSpent / receipts.length : 0);
+
+      let topCat = '—', topCatSum = -1;
+      CATEGORIES.forEach(c => { if (catStats[c] > topCatSum) { topCatSum = catStats[c]; topCat = c; } });
+      document.getElementById('kpi-top-cat').textContent = topCatSum > 0 ? catLabel(topCat) : '—';
+      document.getElementById('kpi-top-cat-sum').textContent = formatEUR(Math.max(0, topCatSum));
+
+      document.getElementById('major-sections-quick-stats').innerHTML = CATEGORIES.map(cat => {
+        const spent = catStats[cat] || 0;
+        const pct = totalSpent > 0 ? Math.round((spent / totalSpent) * 100) : 0;
+        const color = getCategoryColor(cat);
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800/80 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center" style="background-color:${color}22; color:${color};">
+                <i data-lucide="${CATEGORY_ICONS[cat]}" class="w-4 h-4"></i>
+              </span>
+              <span class="text-xs font-bold text-slate-400">${pct}%</span>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-white">${catLabel(cat)}</div>
+              <div class="text-[10px] text-slate-400 leading-tight mt-0.5">${catDesc(cat)}</div>
+              <div class="text-base font-extrabold text-white mt-1.5">${formatEUR(spent)}</div>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(pct, 100)}%; background-color:${color};"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const rimi = storeStats['Rimi'] || { total: 0, count: 0 };
+      const maxima = storeStats['Maxima'] || { total: 0, count: 0 };
+      const rmSum = rimi.total + maxima.total;
+      const rimiPct = rmSum > 0 ? Math.round((rimi.total / rmSum) * 100) : 50;
+      const maximaPct = rmSum > 0 ? 100 - rimiPct : 50;
+
+      document.getElementById('rimi-total').textContent = formatEUR(rimi.total);
+      document.getElementById('rimi-count').textContent = `${rimi.count} ${rimi.count === 1 ? t('receiptsSingular') : t('receiptsPlural')}`;
+      document.getElementById('rimi-pct').textContent = `${rimiPct}%`;
+
+      document.getElementById('maxima-total').textContent = formatEUR(maxima.total);
+      document.getElementById('maxima-count').textContent = `${maxima.count} ${maxima.count === 1 ? t('receiptsSingular') : t('receiptsPlural')}`;
+      document.getElementById('maxima-pct').textContent = `${maximaPct}%`;
+
+      document.getElementById('rimi-bar').style.width = `${rimiPct}%`;
+      document.getElementById('maxima-bar').style.width = `${maximaPct}%`;
+
+      const diff = Math.abs(rimi.total - maxima.total);
+      document.getElementById('rv-m-diff-badge').textContent = diff < 0.01 ? t('tieLabel') : (rimi.total > maxima.total ? `Rimi +${formatEUR(diff)} ${t('moreLabel')}` : `Maxima +${formatEUR(diff)} ${t('moreLabel')}`);
+
+      const sortedStores = Object.values(storeStats).sort((a, b) => b.total - a.total);
+      document.getElementById('stores-breakdown-list').innerHTML = sortedStores.map(s => {
+        const pct = totalSpent > 0 ? Math.round((s.total / totalSpent) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${getStoreColor(s.store)}"></span>
+              <div>
+                <div class="text-sm font-bold text-white">${s.store}</div>
+                <div class="text-[11px] text-slate-400">${s.count} ${s.count === 1 ? t('receiptsSingular') : t('receiptsPlural')} • ${pct}%</div>
+              </div>
+            </div>
+            <div class="text-sm font-extrabold text-white">${formatEUR(s.total)}</div>
+          </div>`;
+      }).join('');
+
+      renderCharts(catStats, sortedStores);
+      lucide.createIcons();
+    }
+
+    function renderCharts(catStats, sortedStores) {
+      const catCtx = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      categoryChartInstance = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: CATEGORIES.map(c => catLabel(c)),
+          datasets: [{ data: CATEGORIES.map(c => Number((catStats[c] || 0).toFixed(2))), backgroundColor: CATEGORIES.map(c => getCategoryColor(c)), borderColor: '#0F172A', borderWidth: 3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: '#CBD5E1', font: { size: 11, weight: '600' }, padding: 12, usePointStyle: true } } } }
+      });
+
+      const storeCtx = document.getElementById('storeChart').getContext('2d');
+      if (storeChartInstance) storeChartInstance.destroy();
+      storeChartInstance = new Chart(storeCtx, {
+        type: 'bar',
+        data: {
+          labels: sortedStores.map(s => s.store),
+          datasets: [{ data: sortedStores.map(s => Number(s.total.toFixed(2))), backgroundColor: sortedStores.map(s => getStoreColor(s.store)), borderRadius: 8 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+          scales: { x: { ticks: { color: '#94A3B8', font: { size: 11 } }, grid: { display: false } }, y: { ticks: { color: '#94A3B8', callback: v => '€' + v }, grid: { color: 'rgba(148,163,184,0.1)' } } }
+        }
+      });
+    }
+
+    function addFormItemRow(name = '', price = '', category = 'Pārtika') {
+      const container = document.getElementById('form-items-container');
+      const row = document.createElement('div');
+      row.className = 'item-row grid grid-cols-12 gap-2 items-center bg-slate-900/60 p-2 rounded-xl border border-slate-800';
+      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${catLabel(c)}</option>`).join('');
+      row.innerHTML = `
+        <input type="text" value="${name}" placeholder="${t('itemNamePlaceholder')}" class="col-span-5 px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        <input type="number" step="0.01" min="0" value="${price}" oninput="updateFormTotal()" placeholder="€" class="col-span-3 px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        <select class="col-span-3 px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">${opts}</select>
+        <button onclick="this.parentElement.remove(); updateFormTotal();" class="col-span-1 flex items-center justify-center text-slate-400 hover:text-rose-400 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+      `;
+      container.appendChild(row);
+      updateFormTotal();
+      lucide.createIcons();
+    }
+
+    function updateFormTotal() {
+      let total = 0;
+      document.querySelectorAll('#form-items-container .item-row').forEach(row => {
+        const val = parseFloat(row.querySelectorAll('input')[1].value);
+        if (!isNaN(val)) total += val;
+      });
+      document.getElementById('form-total-preview').textContent = formatEUR(total);
+    }
+
+    function clearReceiptForm() {
+      document.getElementById('form-store').value = '';
+      document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('form-items-container').innerHTML = '';
+      addFormItemRow();
+      updateFormTotal();
+    }
+
+    function handleFileSelect(event) {
+      if (!event.target.files[0]) return;
+      const pool = ['Rimi', 'Maxima', 'Elvi', 'Top!'];
+      simulateScan(pool[Math.floor(Math.random() * pool.length)]);
+    }
+
+    function simulateScan(storeName) {
+      const overlay = document.getElementById('scan-overlay');
+      document.getElementById('scan-status-text').textContent = t('aiReading');
+      overlay.classList.remove('hidden');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        document.getElementById('form-store').value = storeName;
+        document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('form-items-container').innerHTML = '';
+        (DEMO_SCAN_TEMPLATES[storeName] || DEMO_SCAN_TEMPLATES['Rimi']).forEach(i => addFormItemRow(i.name, i.price.toFixed(2), i.category));
+        ensureStoreExists(storeName);
+        showToast(t('toastScanned', { store: storeName }), 'success');
+      }, 950);
+    }
+
+    function saveReceipt() {
+      const rawStore = document.getElementById('form-store').value.trim();
+      const date = document.getElementById('form-date').value || new Date().toISOString().split('T')[0];
+      if (!rawStore) return showToast(t('toastNeedStore'), 'warning');
+
+      const items = [];
+      document.querySelectorAll('#form-items-container .item-row').forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const name = inputs[0].value.trim(), price = parseFloat(inputs[1].value);
+        if (name && !isNaN(price) && price > 0) items.push({ name, price, category: row.querySelector('select').value });
+      });
+      if (!items.length) return showToast(t('toastNeedItem'), 'warning');
+
+      const store = ensureStoreExists(rawStore);
+      receipts.unshift({ id: 'r' + Date.now(), store, date, items });
+      persistState();
+      clearReceiptForm();
+      renderDashboard();
+      renderHistory();
+      renderBudgets();
+      showToast(t('toastSaved', { store }), 'success');
+      switchTab('dashboard');
+    }
+
+    function renderHistory() {
+      const search = (document.getElementById('history-search').value || '').toLowerCase();
+      const storeFilter = document.getElementById('history-store-filter').value;
+      const catFilter = document.getElementById('history-cat-filter').value;
+
+      const filtered = receipts.filter(r => {
+        const matchStore = storeFilter === 'all' || r.store === storeFilter;
+        const matchCat = catFilter === 'all' || r.items.some(i => i.category === catFilter);
+        const matchSearch = !search || r.store.toLowerCase().includes(search) || r.items.some(i => i.name.toLowerCase().includes(search));
+        return matchStore && matchCat && matchSearch;
+      });
+
+      const listEl = document.getElementById('history-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-sm text-slate-400">${t('noReceiptsFound')}</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(r => `
+        <div onclick="openReceiptModal('${r.id}')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold mb-1.5" style="${getStoreBadgeStyle(r.store)}">${r.store}</span>
+              <p class="text-xs text-slate-400">${r.date} • ${r.items.length} ${t('itemsLabel')}</p>
+            </div>
+            <div class="text-lg font-extrabold text-white">${formatEUR(getReceiptTotal(r))}</div>
+          </div>
+          <p class="text-xs text-slate-300 truncate">${r.items.slice(0, 3).map(i => i.name).join(', ')}</p>
+        </div>`).join('');
+    }
+
+    function openReceiptModal(id) {
+      const r = receipts.find(x => x.id === id);
+      if (!r) return;
+      const badge = document.getElementById('modal-store-badge');
+      badge.textContent = r.store;
+      badge.setAttribute('style', getStoreBadgeStyle(r.store));
+      document.getElementById('modal-date').textContent = `${t('dateLabel')}: ${r.date}`;
+      document.getElementById('modal-total').textContent = formatEUR(getReceiptTotal(r));
+      document.getElementById('modal-items-list').innerHTML = r.items.map(i => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div>
+            <div class="text-xs font-semibold text-white">${i.name}</div>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold" style="${getCategoryBadgeStyle(i.category)}">${catLabel(i.category)}</span>
+          </div>
+          <div class="text-xs font-bold text-white">${formatEUR(i.price)}</div>
+        </div>`).join('');
+      document.getElementById('modal-delete-btn').onclick = () => {
+        receipts = receipts.filter(x => x.id !== id);
+        persistState();
+        closeReceiptModal();
+        renderDashboard();
+        renderHistory();
+        renderBudgets();
+        showToast(t('toastDeleted'), 'info');
+      };
+      document.getElementById('receipt-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    const closeReceiptModal = () => document.getElementById('receipt-modal').classList.add('hidden');
+
+    function renderBudgets() {
+      document.getElementById('budgets-list').innerHTML = budgets.map(b => {
+        let spent = 0;
+        receipts.forEach(r => {
+          if (b.type === 'store' && r.store === b.target) spent += getReceiptTotal(r);
+          if (b.type === 'category') r.items.forEach(i => { if (i.category === b.target) spent += Number(i.price || 0); });
+        });
+        const pct = b.limit > 0 ? Math.round((spent / b.limit) * 100) : 0;
+        let barColor = 'bg-emerald-500', statusText = t('statusOk'), statusClass = 'text-emerald-400';
+        if (pct >= 100) { barColor = 'bg-rose-500'; statusText = t('statusOver'); statusClass = 'text-rose-400'; }
+        else if (pct >= 80) { barColor = 'bg-amber-400'; statusText = t('statusWarn'); statusClass = 'text-amber-400'; }
+
+        return `
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${b.type === 'category' ? t('budgetTypeCategory') : t('budgetTypeStore')}</span>
+                <h4 class="text-base font-extrabold text-white">${b.type === 'category' ? catLabel(b.target) : b.target}</h4>
+              </div>
+              <span class="text-xs font-bold ${statusClass}">${statusText} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500 ${barColor}" style="width:${Math.min(pct, 100)}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-300 font-semibold">${t('spentLabel')} <strong class="text-white">${formatEUR(spent)}</strong></span>
+              <label class="flex items-center gap-1.5 text-slate-400">${t('limitLabel')}
+                <input type="number" min="1" step="5" value="${b.limit}" onchange="updateBudgetLimit('${b.id}', this.value)" class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs font-bold text-end focus:outline-none focus:border-emerald-500" />
+              </label>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateBudgetLimit(id, newVal) {
+      const val = parseFloat(newVal);
+      if (isNaN(val) || val <= 0) return;
+      const b = budgets.find(x => x.id === id);
+      if (b) {
+        b.limit = val;
+        persistState();
+        renderBudgets();
+        showToast(t('toastLimitSaved', { target: b.type === 'category' ? catLabel(b.target) : b.target }), 'success');
+      }
+    }
+
+    function openBudgetModal() { updateBudgetTargetOptions(); document.getElementById('budget-modal').classList.remove('hidden'); }
+    const closeBudgetModal = () => document.getElementById('budget-modal').classList.add('hidden');
+
+    function updateBudgetTargetOptions() {
+      const type = document.getElementById('new-budget-type').value;
+      const select = document.getElementById('new-budget-target');
+      select.innerHTML = type === 'category'
+        ? CATEGORIES.map(c => `<option value="${c}">${catLabel(c)}</option>`).join('')
+        : stores.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+    }
+
+    function saveNewBudget() {
+      const type = document.getElementById('new-budget-type').value;
+      const target = document.getElementById('new-budget-target').value;
+      const limit = parseFloat(document.getElementById('new-budget-limit').value);
+      if (isNaN(limit) || limit <= 0) return showToast(t('toastInvalidLimit'), 'warning');
+      const existing = budgets.find(b => b.type === type && b.target === target);
+      if (existing) existing.limit = limit;
+      else budgets.push({ id: 'b' + Date.now(), type, target, limit });
+      persistState();
+      closeBudgetModal();
+      renderBudgets();
+      showToast(t('toastLimitSaved', { target: type === 'category' ? catLabel(target) : target }), 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initLanguageSelectors();
+      document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
+      addFormItemRow();
+      setLanguage(currentLang);
+    });
+  </script>
+</body>
+</html>
