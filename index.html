@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="lv" class="dark">
+<html lang="lv">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ČekuAnalīze — Kameras čeka skeneris</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ČekuAnalīze</title>
 
   <!-- PWA -->
   <link rel="manifest" href="manifest.json" />
@@ -11,94 +11,764 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
 
-  <!-- Fonts & Libs -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg: #070B14;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #10B981;
+      --accent-2: #06B6D4;
+      --danger: #F43F5E;
+      --warn: #F59E0B;
+      --input-bg: #0B1120;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: 'Inter', sans-serif;
-      background: #070B14;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
       background-image:
-        radial-gradient(at 0% 0%, rgba(16,185,129,0.10) 0px, transparent 50%),
+        radial-gradient(at 0% 0%, rgba(16,185,129,0.12) 0px, transparent 50%),
         radial-gradient(at 100% 0%, rgba(6,182,212,0.08) 0px, transparent 50%);
-      color: #F1F5F9;
+      color: var(--text);
       min-height: 100vh;
+      padding-bottom: 84px;
     }
-    .glass {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .nav-btn.active {
-      background: rgba(16, 185, 129, 0.18);
-      color: #34D399;
-      border-color: rgba(16, 185, 129, 0.4);
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
-    .scan-line {
-      position: absolute; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, transparent, #10B981, #06B6D4, transparent);
-      box-shadow: 0 0 14px #10B981;
-      animation: scanMove 1.4s ease-in-out infinite;
+    .brand span { color: var(--accent); }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+    h2 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
     }
-    @keyframes scanMove {
-      0% { top: 8%; } 50% { top: 88%; } 100% { top: 8%; }
+    .camera-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 200px;
+      border: 2px dashed rgba(148,163,184,0.35);
+      border-radius: 14px;
+      background: var(--input-bg);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      padding: 16px;
+      margin-bottom: 12px;
     }
+    .camera-box img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      display: none;
+      object-fit: contain;
+    }
+    .camera-placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .camera-emoji { font-size: 36px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      width: 100%;
+    }
+    .btn:active { opacity: 0.85; transform: scale(0.99); }
+    .btn-secondary {
+      background: #1E293B;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #FDA4AF;
+    }
+    .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; }
+    label.field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .grid-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .item-row {
+      display: grid;
+      grid-template-columns: 1fr 78px 115px 32px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 480px) {
+      .item-row {
+        grid-template-columns: 1fr 76px 32px;
+      }
+      .item-row select { grid-column: 1 / 4; }
+    }
+    .rm-btn {
+      width: 32px; height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #1E293B;
+      color: #FDA4AF;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .total-box { font-size: 22px; font-weight: 800; color: #34D399; }
+    .bar-bg { width: 100%; height: 10px; background: #1E293B; border-radius: 99px; overflow: hidden; display: flex; }
+    .bar-fill { height: 100%; transition: width 0.3s ease; }
+    .cat-list-item { margin-bottom: 10px; }
+    .cat-list-item .row-between { font-size: 13px; margin-bottom: 4px; }
+    .history-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .history-items { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 13px; color: #CBD5E1; }
+    .history-items div { display: flex; justify-content: space-between; padding: 2px 0; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(148,163,184,0.15);
+      color: #CBD5E1;
+      margin-left: 4px;
+    }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 18px; }
+    .nav-btn.active { color: #34D399; background: rgba(16, 185, 129, 0.14); }
+    #toast {
+      position: fixed;
+      top: 66px; left: 50%;
+      transform: translateX(-50%);
+      background: #064E3B;
+      color: #A7F3D0;
+      border: 1px solid rgba(16,185,129,0.5);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 50;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      white-space: nowrap;
+    }
+    #toast.warn { background: #78350F; color: #FDE68A; border-color: rgba(245,158,11,0.5); }
+    .status-line { font-size: 12px; color: #34D399; margin-top: 8px; min-height: 18px; }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="flex flex-col md:flex-row">
+<body>
 
-  <!-- TOASTS -->
-  <div id="toast-container" class="fixed top-16 md:top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 md:px-0 pointer-events-none"></div>
-
-  <!-- SIDEBAR -->
-  <aside class="hidden md:flex flex-col w-64 shrink-0 sticky top-0 h-screen glass border-r border-slate-800 p-5 justify-between">
-    <div>
-      <div class="flex items-center gap-3 mb-8">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
-          <i data-lucide="camera" class="w-5 h-5 text-white"></i>
-        </div>
-        <div>
-          <h1 class="text-lg font-extrabold text-white">Čeku<span class="text-emerald-400">Analīze</span></h1>
-          <p class="text-[11px] text-slate-400">Kameras OCR + 8 sadaļas</p>
-        </div>
-      </div>
-      <nav class="flex flex-col gap-2">
-        <button data-tab="scan" onclick="switchTab('scan')" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 border border-transparent">
-          <i data-lucide="camera" class="w-4 h-4"></i> Skenēt čeku
-        </button>
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 border border-transparent">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Pārskats
-        </button>
-        <button data-tab="history" onclick="switchTab('history')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 border border-transparent">
-          <i data-lucide="receipt" class="w-4 h-4"></i> Vēsture
-        </button>
-        <button data-tab="budgets" onclick="switchTab('budgets')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 border border-transparent">
-          <i data-lucide="piggy-bank" class="w-4 h-4"></i> Budžeti
-        </button>
-      </nav>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🧾</div>
+      <div>Čeku<span>Analīze</span></div>
     </div>
-    <button onclick="clearAllData()" class="w-full py-2 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/20">
-      Notīrīt visus čekus
-    </button>
-  </aside>
-
-  <!-- MOBILE HEADER -->
-  <header class="md:hidden sticky top-0 z-30 glass border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
-        <i data-lucide="camera" class="w-4 h-4 text-white"></i>
-      </div>
-      <span class="font-extrabold text-white">Čeku<span class="text-emerald-400">Analīze</span></span>
-    </div>
-    <button onclick="switchTab('dashboard')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-emerald-400">Pārskats</button>
+    <button class="btn btn-secondary btn-sm" onclick="switchTab('dashboard')">Pārskats</button>
   </header>
 
-  <!-- MAIN -->
-  <main class="flex-1 p-4 sm:p-6 pb-24 md:pb-8 max-w-6
+  <div id="toast"></div>
+
+  <main>
+    <!-- 1. SKENĒT -->
+    <section id="tab-scan" class="tab-section active">
+      <h2>Nofotografē čeku</h2>
+      <p class="sub">Nobildē čeku, tad ievadi rindas vai spied "Mēģināt OCR".</p>
+
+      <div class="card">
+        <label for="camera-input" class="camera-box">
+          <img id="photo-preview" alt="Čeka foto" />
+          <div id="camera-placeholder" class="camera-placeholder">
+            <div class="camera-emoji">📷</div>
+            <div style="font-weight:700;font-size:15px;">Atvērt kameru / Izvēlēties foto</div>
+            <div style="font-size:12px;color:var(--muted);">Labākais rezultāts — gaišā gaismā, taisni</div>
+          </div>
+        </label>
+        <input id="camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="onPhotoSelected(event)" />
+
+        <div class="grid-2" style="margin-bottom:0;">
+          <button type="button" class="btn btn-secondary" onclick="runOcr()">🔍 Mēģināt OCR</button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">🗑 Notīrīt</button>
+        </div>
+        <div id="ocr-status" class="status-line"></div>
+        <textarea id="ocr-raw" rows="4" class="hidden" placeholder="Atpazītais teksts..." style="margin-top:8px;font-size:11px;font-family:monospace;"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="store-input">Veikals</label>
+            <input id="store-input" list="store-list" type="text" placeholder="Rimi, Maxima, DEPO..." />
+            <datalist id="store-list"></datalist>
+          </div>
+          <div>
+            <label class="field-label" for="date-input">Datums</label>
+            <input id="date-input" type="date" />
+          </div>
+        </div>
+
+        <div class="row-between" style="margin-bottom:8px;">
+          <span class="field-label" style="margin:0;">Preces un 8 sadaļas</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addItemRow()">+ Pievienot rindu</button>
+        </div>
+        <div id="items-container"></div>
+
+        <div class="row-between" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <div>
+            <div style="font-size:12px;color:var(--muted);">Kopsumma</div>
+            <div id="form-total" class="total-box">€0.00</div>
+          </div>
+          <button type="button" class="btn" style="width:auto;padding:12px 22px;" onclick="saveReceipt()">Saglabāt čeku</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PĀRSKATS -->
+    <section id="tab-dashboard" class="tab-section">
+      <h2>Finanšu pārskats</h2>
+      <p class="sub">Tavi saglabātie čeki un salīdzinājums</p>
+
+      <div class="grid-kpi">
+        <div class="kpi"><div class="kpi-label">Kopā iztērēts</div><div id="kpi-total" class="kpi-val">€0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Čeku skaits</div><div id="kpi-count" class="kpi-val">0</div></div>
+        <div class="kpi"><div class="kpi-label">Vidējais čeks</div><div id="kpi-avg" class="kpi-val">€0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Top sadaļa</div><div id="kpi-top" class="kpi-val" style="font-size:15px;">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <strong>Rimi vs Maxima</strong>
+          <span id="duel-badge" class="tag">—</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <div style="font-size:12px;color:#FB7185;font-weight:700;">Rimi</div>
+            <div id="rimi-sum" style="font-size:18px;font-weight:800;">€0.00</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px;color:#60A5FA;font-weight:700;">Maxima</div>
+            <div id="maxima-sum" style="font-size:18px;font-weight:800;">€0.00</div>
+          </div>
+        </div>
+        <div class="bar-bg">
+          <div id="rimi-bar" class="bar-fill" style="width:50%;background:#F43F5E;"></div>
+          <div id="maxima-bar" class="bar-fill" style="width:50%;background:#3B82F6;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:12px;">8 tēriņu sadaļas</strong>
+        <div id="cat-breakdown"></div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:12px;">Veikali</strong>
+        <div id="store-breakdown"></div>
+      </div>
+    </section>
+
+    <!-- 3. VĒSTURE -->
+    <section id="tab-history" class="tab-section">
+      <div class="row-between" style="margin-bottom:4px;">
+        <h2>Čeku vēsture</h2>
+        <button type="button" class="btn btn-danger btn-sm" onclick="clearAllData()">Dzēst visus</button>
+      </div>
+      <p class="sub">Visi telefonā saglabātie čeki</p>
+      <div id="history-list"></div>
+    </section>
+
+    <!-- 4. BUDŽETI -->
+    <section id="tab-budgets" class="tab-section">
+      <h2>Mēneša budžeti (€)</h2>
+      <p class="sub">Zaļš (&lt;80%), dzeltens (80–99%), sarkans (≥100%)</p>
+      <div id="budgets-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="scan" onclick="switchTab('scan')"><span class="ico">📷</span>Skenēt</button>
+    <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="ico">📊</span>Pārskats</button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span class="ico">🧾</span>Čeki</button>
+    <button class="nav-btn" data-tab="budgets" onclick="switchTab('budgets')"><span class="ico">💰</span>Budžeti</button>
+  </nav>
+
+  <script>
+    const CATEGORIES = ['Veselība', 'Pārtika', 'Autoserviss', 'Izklaide', 'Neveselīgais', 'Drēbes', 'Elektronika', 'Būvmateriāli'];
+    const CAT_COLORS = {
+      'Veselība': '#06B6D4',
+      'Pārtika': '#10B981',
+      'Autoserviss': '#F97316',
+      'Izklaide': '#8B5CF6',
+      'Neveselīgais': '#F43F5E',
+      'Drēbes': '#EC4899',
+      'Elektronika': '#3B82F6',
+      'Būvmateriāli': '#F59E0B'
+    };
+
+    const STORE_KEY = 'ceku_simple_receipts_v1';
+    const BUDGET_KEY = 'ceku_simple_budgets_v1';
+
+    let receipts = [];
+    let budgets = [];
+    let lastPhotoDataUrl = '';
+    let tesseractLoaded = false;
+
+    function loadData() {
+      try { receipts = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (_) { receipts = []; }
+      let savedB = [];
+      try { savedB = JSON.parse(localStorage.getItem(BUDGET_KEY) || '[]'); } catch (_) { savedB = []; }
+      budgets = CATEGORIES.map(c => {
+        const found = Array.isArray(savedB) ? savedB.find(b => b.target === c) : null;
+        return found || { target: c, limit: 150 };
+      });
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(receipts));
+        localStorage.setItem(BUDGET_KEY, JSON.stringify(budgets));
+      } catch (_) {}
+    }
+
+    function eur(n) { return '€' + Number(n || 0).toFixed(2); }
+    function sumReceipt(r) { return (r.items || []).reduce((a, b) => a + Number(b.price || 0), 0); }
+
+    let toastTimer = null;
+    function toast(msg, warn) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = warn ? 'warn' : '';
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      if (tabId === 'dashboard') renderDashboard();
+      if (tabId === 'history') renderHistory();
+      if (tabId === 'budgets') renderBudgets();
+      window.scrollTo(0, 0);
+    }
+
+    function syncStores() {
+      const list = [...new Set(['Rimi', 'Maxima', 'DEPO', 'K Senukai', 'Kurši', 'Lidl', 'Elvi', 'Circle K', ...receipts.map(r => r.store)])];
+      document.getElementById('store-list').innerHTML = list.map(s => `<option value="${s}">`).join('');
+    }
+
+    function addItemRow(name, price, category) {
+      const container = document.getElementById('items-container');
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      const cat = category || 'Pārtika';
+      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === cat ? 'selected' : ''}>${c}</option>`).join('');
+      row.innerHTML = `
+        <input type="text" placeholder="Preces nosaukums" value="${(name || '').replace(/"/g, '&quot;')}" />
+        <input type="number" step="0.01" min="0" inputmode="decimal" placeholder="€" value="${price || ''}" oninput="updateFormTotal()" />
+        <select>${opts}</select>
+        <button type="button" class="rm-btn" onclick="this.parentElement.remove(); updateFormTotal();">✕</button>
+      `;
+      container.appendChild(row);
+      updateFormTotal();
+    }
+
+    function updateFormTotal() {
+      let total = 0;
+      document.querySelectorAll('#items-container .item-row').forEach(r => {
+        const val = parseFloat(r.querySelectorAll('input')[1].value);
+        if (!isNaN(val)) total += val;
+      });
+      document.getElementById('form-total').textContent = eur(total);
+    }
+
+    function resetForm() {
+      lastPhotoDataUrl = '';
+      const img = document.getElementById('photo-preview');
+      img.src = '';
+      img.style.display = 'none';
+      document.getElementById('camera-placeholder').style.display = 'flex';
+      document.getElementById('camera-input').value = '';
+      document.getElementById('ocr-status').textContent = '';
+      const raw = document.getElementById('ocr-raw');
+      raw.value = '';
+      raw.classList.add('hidden');
+      document.getElementById('store-input').value = '';
+      document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+      document.getElementById('items-container').innerHTML = '';
+      addItemRow('', '', 'Pārtika');
+    }
+
+    function onPhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('ocr-status');
+      status.textContent = 'Foto pievienots (' + Math.round(file.size / 1024) + ' KB)';
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const imgObj = new Image();
+        imgObj.onload = function() {
+          const maxW = 1200;
+          const scale = Math.min(1, maxW / (imgObj.width || maxW));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((imgObj.width || maxW) * scale));
+          canvas.height = Math.max(1, Math.round((imgObj.height || maxW) * scale));
+          canvas.getContext('2d').drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+          lastPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+          const preview = document.getElementById('photo-preview');
+          preview.src = lastPhotoDataUrl;
+          preview.style.display = 'block';
+          document.getElementById('camera-placeholder').style.display = 'none';
+          toast('Foto gatavs! Spied "Mēģināt OCR" vai ievadi rindas.');
+        };
+        imgObj.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadTesseract() {
+      return new Promise((resolve, reject) => {
+        if (window.Tesseract && typeof window.Tesseract.recognize === 'function') return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => { tesseractLoaded = true; resolve(); };
+        s.onerror = () => reject(new Error('Neizdevās ielādēt OCR skriptu'));
+        document.head.appendChild(s);
+      });
+    }
+
+    function guessCategory(name) {
+      const n = (name || '').toLowerCase();
+      if (/depo|senukai|kurši|skrūv|nagl|dībeļ|cement|beton|līm|krās|grunt|špaktel|reģips|kokmat|dēļ|brus|caurul|silikon|put|siltin|vat|urb|instrument|flīz|tapet|lamināt|lāpsta|āmurs/.test(n)) return 'Būvmateriāli';
+      if (/alus|vīns|vodka|alko|cigar|tabak|red bull|monster|enerģ|18\+/.test(n)) return 'Neveselīgais';
+      if (/aptiek|vitam|zāl|ibuprof|paracet|plākst|med/.test(n)) return 'Veselība';
+      if (/degviel|dizel|benzīn|95|98|eļļ|filtr|riep|serv|auto|mazg/.test(n)) return 'Autoserviss';
+      if (/kino|biļet|teātr|koncert|kafejn|spēl/.test(n)) return 'Izklaide';
+      if (/jaka|bikses|džins|krekls|apav|zābak|zeķ|mētel|zara|h&m/.test(n)) return 'Drēbes';
+      if (/kabel|usb|austiņ|pele|klaviat|telefon|lādēt|tv|led/.test(n)) return 'Elektronika';
+      return 'Pārtika';
+    }
+
+    function parseReceiptText(text) {
+      const lines = (text || '').split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+      const upper = (text || '').toUpperCase();
+      let store = '';
+      for (const s of ['DEPO', 'K SENUKAI', 'KURŠI', 'RIMI', 'MAXIMA', 'ELVI', 'TOP!', 'LIDL', 'CIRCLE K', 'NESTE', 'BENU', 'MĒNESS APTIEKA', 'ZARA', '1A']) {
+        if (upper.includes(s)) {
+          store = s === '1A' ? '1a.lv' : (s === 'DEPO' ? 'DEPO' : s.charAt(0) + s.slice(1).toLowerCase());
+          break;
+        }
+      }
+      const dateMatch = text.match(/(\d{4}[-./]\d{2}[-./]\d{2}|\d{2}[-./]\d{2}[-./]\d{4})/);
+      let date = new Date().toISOString().split('T')[0];
+      if (dateMatch) {
+        const p = dateMatch[1].split(/[-./]/);
+        date = p[0].length === 4 ? `${p[0]}-${p[1]}-${p[2]}` : `${p[2]}-${p[1]}-${p[0]}`;
+      }
+      const items = [];
+      for (const line of lines) {
+        if (/kopā|summa|total|pvn|vat|apmaks|karte|skaidr|čeks|datums|pv\s*nr/i.test(line)) continue;
+        const m = line.match(/(.+?)\s+(\d+[.,]\d{2})\s*€?\s*$/);
+        if (m) {
+          const name = m[1].replace(/[*#•-]+$/, '').trim();
+          const price = parseFloat(m[2].replace(',', '.'));
+          if (name.length >= 2 && price > 0 && price < 5000) {
+            items.push({ name, price, category: guessCategory(name) });
+          }
+        }
+      }
+      return { store, date, items };
+    }
+
+    async function runOcr() {
+      if (!lastPhotoDataUrl) return toast('Vispirms nofotografē čeku!', true);
+      const status = document.getElementById('ocr-status');
+      const rawBox = document.getElementById('ocr-raw');
+      rawBox.classList.remove('hidden');
+      status.textContent = 'Ielādēju OCR...';
+      try {
+        await loadTesseract();
+        let res;
+        try {
+          res = await window.Tesseract.recognize(lastPhotoDataUrl, 'lav+eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') status.textContent = 'Nolasu: ' + Math.round((m.progress || 0) * 100) + '%';
+            }
+          });
+        } catch (_) {
+          status.textContent = 'Mēģinu ENG paku...';
+          res = await window.Tesseract.recognize(lastPhotoDataUrl, 'eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') status.textContent = 'Nolasu (ENG): ' + Math.round((m.progress || 0) * 100) + '%';
+            }
+          });
+        }
+        const txt = (res && res.data && res.data.text ? res.data.text : '').trim();
+        rawBox.value = txt || '(Teksts netika atpazīts)';
+        const parsed = parseReceiptText(txt);
+        if (parsed.store) document.getElementById('store-input').value = parsed.store;
+        document.getElementById('date-input').value = parsed.date;
+        if (parsed.items.length) {
+          document.getElementById('items-container').innerHTML = '';
+          parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
+          status.textContent = 'Atpazītas ' + parsed.items.length + ' rindas!';
+          toast('Atpazītas ' + parsed.items.length + ' rindas');
+        } else {
+          status.textContent = 'Rindas neatradās — ieraksti manuāli zemāk.';
+          toast('Pārbaudi tekstu un ieraksti rindas', true);
+        }
+      } catch (err) {
+        status.textContent = 'OCR kļūda: ' + (err.message || err);
+        toast('OCR neizdevās — vari ievadīt manuāli', true);
+      }
+    }
+
+    function saveReceipt() {
+      const store = document.getElementById('store-input').value.trim() || 'Cits';
+      const date = document.getElementById('date-input').value || new Date().toISOString().split('T')[0];
+      const items = [];
+      document.querySelectorAll('#items-container .item-row').forEach(r => {
+        const inputs = r.querySelectorAll('input');
+        const name = inputs[0].value.trim();
+        const price = parseFloat(inputs[1].value);
+        const category = r.querySelector('select').value;
+        if (name && !isNaN(price) && price > 0) items.push({ name, price, category });
+      });
+      if (!items.length) return toast('Ieraksti vismaz 1 preci ar cenu!', true);
+      receipts.unshift({ id: 'r_' + Date.now(), store, date, items });
+      saveData();
+      syncStores();
+      resetForm();
+      toast('Čeks saglabāts: ' + store);
+      switchTab('dashboard');
+    }
+
+    function renderDashboard() {
+      const catSums = {};
+      CATEGORIES.forEach(c => catSums[c] = 0);
+      const storeSums = {};
+      let grand = 0;
+
+      receipts.forEach(r => {
+        const rt = sumReceipt(r);
+        grand += rt;
+        storeSums[r.store] = (storeSums[r.store] || 0) + rt;
+        (r.items || []).forEach(i => { catSums[i.category] = (catSums[i.category] || 0) + Number(i.price || 0); });
+      });
+
+      document.getElementById('kpi-total').textContent = eur(grand);
+      document.getElementById('kpi-count').textContent = receipts.length;
+      document.getElementById('kpi-avg').textContent = eur(receipts.length ? grand / receipts.length : 0);
+
+      const top = Object.entries(catSums).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('kpi-top').textContent = top && top[1] > 0 ? top[0] : '—';
+
+      const rimi = storeSums['Rimi'] || 0;
+      const maxima = storeSums['Maxima'] || 0;
+      const rmSum = rimi + maxima;
+      const rimiPct = rmSum > 0 ? Math.round((rimi / rmSum) * 100) : 50;
+      document.getElementById('rimi-sum').textContent = eur(rimi);
+      document.getElementById('maxima-sum').textContent = eur(maxima);
+      document.getElementById('rimi-bar').style.width = rimiPct + '%';
+      document.getElementById('maxima-bar').style.width = (100 - rimiPct) + '%';
+      document.getElementById('duel-badge').textContent =
+        rimi === maxima ? 'Neizšķirts' : (rimi > maxima ? 'Rimi +' + eur(rimi - maxima) : 'Maxima +' + eur(maxima - rimi));
+
+      document.getElementById('cat-breakdown').innerHTML = CATEGORIES.map(c => {
+        const val = catSums[c] || 0;
+        const pct = grand > 0 ? Math.round((val / grand) * 100) : 0;
+        return `
+          <div class="cat-list-item">
+            <div class="row-between"><span>${c}</span><span><strong>${eur(val)}</strong> (${pct}%)</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${CAT_COLORS[c]};"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      const storesSorted = Object.entries(storeSums).sort((a, b) => b[1] - a[1]);
+      document.getElementById('store-breakdown').innerHTML = storesSorted.length
+        ? storesSorted.map(([s, val]) => {
+            const pct = grand > 0 ? Math.round((val / grand) * 100) : 0;
+            return `
+              <div class="cat-list-item">
+                <div class="row-between"><span>${s}</span><span><strong>${eur(val)}</strong> (${pct}%)</span></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:#10B981;"></div></div>
+              </div>`;
+          }).join('')
+        : '<div style="font-size:13px;color:var(--muted);">Vēl nav neviena čeka.</div>';
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('history-list');
+      if (!receipts.length) {
+        el.innerHTML = '<div class="card" style="color:var(--muted);font-size:14px;">Vēl nav saglabātu čeku.</div>';
+        return;
+      }
+      el.innerHTML = receipts.map(r => `
+        <div class="history-card">
+          <div class="row-between">
+            <div>
+              <strong style="font-size:16px;">${r.store}</strong>
+              <div style="font-size:12px;color:var(--muted);">${r.date} • ${r.items.length} rindas</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:17px;font-weight:800;color:#34D399;">${eur(sumReceipt(r))}</div>
+              <button type="button" onclick="deleteReceipt('${r.id}')" style="background:none;border:none;color:#FDA4AF;font-size:12px;cursor:pointer;margin-top:2px;">Dzēst</button>
+            </div>
+          </div>
+          <div class="history-items">
+            ${r.items.map(i => `<div><span>${i.name}<span class="tag">${i.category}</span></span><span>${eur(i.price)}</span></div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteReceipt(id) {
+      receipts = receipts.filter(r => r.id !== id);
+      saveData();
+      renderHistory();
+      renderDashboard();
+      toast('Čeks dzēsts');
+    }
+
+    function clearAllData() {
+      if (!receipts.length) return;
+      receipts = [];
+      saveData();
+      renderHistory();
+      renderDashboard();
+      renderBudgets();
+      toast('Visi čeki dzēsti');
+    }
+
+    function renderBudgets() {
+      const catSums = {};
+      CATEGORIES.forEach(c => catSums[c] = 0);
+      receipts.forEach(r => (r.items || []).forEach(i => { catSums[i.category] = (catSums[i.category] || 0) + Number(i.price || 0); }));
+
+      document.getElementById('budgets-list').innerHTML = budgets.map((b, idx) => {
+        const spent = catSums[b.target] || 0;
+        const pct = b.limit > 0 ? Math.round((spent / b.limit) * 100) : 0;
+        const color = pct >= 100 ? '#F43F5E' : (pct >= 80 ? '#F59E0B' : '#10B981');
+        return `
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <strong>${b.target}</strong>
+              <span style="font-size:13px;color:${color};font-weight:700;">${eur(spent)} / ${eur(b.limit)} (${pct}%)</span>
+            </div>
+            <div class="bar-bg" style="margin-bottom:10px;">
+              <div class="bar-fill" style="width:${Math.min(pct, 100)}%;background:${color};"></div>
+            </div>
+            <div class="row-between">
+              <span style="font-size:12px;color:var(--muted);">Mēneša limits (€):</span>
+              <input type="number" min="1" step="10" value="${b.limit}" onchange="updateBudget(${idx}, this.value)" style="width:100px;text-align:right;" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateBudget(idx, val) {
+      const n = parseFloat(val);
+      if (!isNaN(n) && n > 0) {
+        budgets[idx].limit = n;
+        saveData();
+        renderBudgets();
+        toast('Limits saglabāts');
+      }
+    }
+
+    // Init
+    loadData();
+    syncStores();
+    document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+    addItemRow('', '', 'Pārtika');
+  </script>
+</body>
+</html>
