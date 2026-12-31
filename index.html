@@ -253,7 +253,7 @@
     <!-- 1. SKENĒT -->
     <section id="tab-scan" class="tab-section active">
       <h2>Nofotografē čeku</h2>
-      <p class="sub">Nobildē čeku, tad ievadi rindas vai spied "Mēģināt OCR".</p>
+      <p class="sub">Nobildē čeku, spied "Mēģināt OCR" un pārbaudi rindas vai kopsummu.</p>
 
       <div class="card">
         <label for="camera-input" class="camera-box">
@@ -271,7 +271,7 @@
           <button type="button" class="btn btn-secondary" onclick="resetForm()">🗑 Notīrīt</button>
         </div>
         <div id="ocr-status" class="status-line"></div>
-        <textarea id="ocr-raw" rows="4" class="hidden" placeholder="Atpazītais teksts..." style="margin-top:8px;font-size:11px;font-family:monospace;"></textarea>
+        <textarea id="ocr-raw" rows="5" class="hidden" placeholder="Atpazītais teksts..." style="margin-top:8px;font-size:11px;font-family:monospace;"></textarea>
       </div>
 
       <div class="card">
@@ -292,6 +292,11 @@
           <button type="button" class="btn btn-secondary btn-sm" onclick="addItemRow()">+ Pievienot rindu</button>
         </div>
         <div id="items-container"></div>
+
+        <div style="margin-top:10px;">
+          <label class="field-label" for="fallback-total-input">Kopsumma no čeka (ja nav preču rindu, €)</label>
+          <input id="fallback-total-input" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Piem., 99.79" oninput="updateFormTotal()" />
+        </div>
 
         <div class="row-between" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <div>
@@ -455,11 +460,17 @@
     }
 
     function updateFormTotal() {
-      let total = 0;
+      let itemsSum = 0;
+      let hasItemPrice = false;
       document.querySelectorAll('#items-container .item-row').forEach(r => {
         const val = parseFloat(r.querySelectorAll('input')[1].value);
-        if (!isNaN(val)) total += val;
+        if (!isNaN(val) && val > 0) {
+          itemsSum += val;
+          hasItemPrice = true;
+        }
       });
+      const fallback = parseFloat(document.getElementById('fallback-total-input').value);
+      const total = hasItemPrice ? itemsSum : (!isNaN(fallback) && fallback > 0 ? fallback : 0);
       document.getElementById('form-total').textContent = eur(total);
     }
 
@@ -475,6 +486,7 @@
       raw.value = '';
       raw.classList.add('hidden');
       document.getElementById('store-input').value = '';
+      document.getElementById('fallback-total-input').value = '';
       document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
       document.getElementById('items-container').innerHTML = '';
       addItemRow('', '', 'Pārtika');
@@ -490,19 +502,19 @@
       reader.onload = function(e) {
         const imgObj = new Image();
         imgObj.onload = function() {
-          const maxW = 1200;
+          const maxW = 1400;
           const scale = Math.min(1, maxW / (imgObj.width || maxW));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round((imgObj.width || maxW) * scale));
           canvas.height = Math.max(1, Math.round((imgObj.height || maxW) * scale));
           canvas.getContext('2d').drawImage(imgObj, 0, 0, canvas.width, canvas.height);
-          lastPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          lastPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.88);
 
           const preview = document.getElementById('photo-preview');
           preview.src = lastPhotoDataUrl;
           preview.style.display = 'block';
           document.getElementById('camera-placeholder').style.display = 'none';
-          toast('Foto gatavs! Spied "Mēģināt OCR" vai ievadi rindas.');
+          toast('Foto gatavs! Spied "Mēģināt OCR".');
         };
         imgObj.src = e.target.result;
       };
@@ -520,21 +532,54 @@
       });
     }
 
+    function parseNum(str) {
+      if (!str) return NaN;
+      const clean = String(str).replace(/\s+/g, '').replace(',', '.');
+      const n = parseFloat(clean);
+      return isNaN(n) ? NaN : n;
+    }
+
     function guessCategory(name) {
       const n = (name || '').toLowerCase();
-      if (/depo|senukai|kurši|skrūv|nagl|dībeļ|cement|beton|līm|krās|grunt|špaktel|reģips|kokmat|dēļ|brus|caurul|silikon|put|siltin|vat|urb|instrument|flīz|tapet|lamināt|lāpsta|āmurs/.test(n)) return 'Būvmateriāli';
-      if (/alus|vīns|vodka|alko|cigar|tabak|red bull|monster|enerģ|18\+/.test(n)) return 'Neveselīgais';
-      if (/aptiek|vitam|zāl|ibuprof|paracet|plākst|med/.test(n)) return 'Veselība';
-      if (/degviel|dizel|benzīn|95|98|eļļ|filtr|riep|serv|auto|mazg/.test(n)) return 'Autoserviss';
-      if (/kino|biļet|teātr|koncert|kafejn|spēl/.test(n)) return 'Izklaide';
-      if (/jaka|bikses|džins|krekls|apav|zābak|zeķ|mētel|zara|h&m/.test(n)) return 'Drēbes';
-      if (/kabel|usb|austiņ|pele|klaviat|telefon|lādēt|tv|led/.test(n)) return 'Elektronika';
+
+      // 1. Neveselīgais (pirms Pārtika)
+      if (/viskij|liķier|likier|degvīn|konjak|brendij|rum|gin|tequil|jack daniel|malibu|bailey|alus|vīns|vins|sidr|šampan|alko|pud\.|tabak|cigar|veip|red bull|monster|enerģ|18\+|\d{2}%/.test(n)) {
+        return 'Neveselīgais';
+      }
+      // 2. Būvmateriāli
+      if (/depo|senukai|kurši|skrūv|nagl|dībeļ|cement|beton|līm|krās|grunt|špaktel|reģips|kokmat|dēļ|brus|caurul|silikon|put|siltin|vat|urb|instrument|flīz|tapet|lamināt|lāpsta|āmurs/.test(n)) {
+        return 'Būvmateriāli';
+      }
+      // 3. Izklaide
+      if (/rotaļ|spēl|spel|galda sp|catan|teamsterz|garāž|plīša|lego|puzzle|puzl|grāmat|kino|biļet|teātr|koncert|kafejn/.test(n)) {
+        return 'Izklaide';
+      }
+      // 4. Drēbes
+      if (/čības|cibas|apav|zābak|zeķ|bikses|džins|krekls|jaka|mētel|sieviešu|vīriešu|seven lemon|zara|h&m| \d{2}-\d{2} /.test(n)) {
+        return 'Drēbes';
+      }
+      // 5. Veselība
+      if (/aptiek|vitam|zāl|ibuprof|paracet|plākst|med|sīrup|tabletk|termometr/.test(n)) {
+        return 'Veselība';
+      }
+      // 6. Autoserviss
+      if (/degviel|dizel|benzīn|95|98|eļļ|filtr|riep|serv|auto|mazg|adblue|logšķidr/.test(n)) {
+        return 'Autoserviss';
+      }
+      // 7. Elektronika
+      if (/kabel|usb|austiņ|pele|klaviat|telefon|lādēt|tv|led|baterij|akumulator/.test(n)) {
+        return 'Elektronika';
+      }
+      // 8. Pārtika
       return 'Pārtika';
     }
 
     function parseReceiptText(text) {
-      const lines = (text || '').split('\n').map(l => l.replace(/\r/g, '').trim()).filter(Boolean);
+      const lines = (text || '').split(/
+?
+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
       const upper = (text || '').toUpperCase();
+
       let store = '';
       for (const s of ['DEPO', 'K SENUKAI', 'KURŠI', 'RIMI', 'MAXIMA', 'ELVI', 'TOP!', 'LIDL', 'CIRCLE K', 'NESTE', 'BENU', 'MĒNESS APTIEKA', 'ZARA', '1A']) {
         if (upper.includes(s)) {
@@ -542,25 +587,81 @@
           break;
         }
       }
+
       const dateMatch = text.match(/(\d{4}[-./]\d{2}[-./]\d{2}|\d{2}[-./]\d{2}[-./]\d{4})/);
       let date = new Date().toISOString().split('T')[0];
       if (dateMatch) {
         const p = dateMatch[1].split(/[-./]/);
         date = p[0].length === 4 ? `${p[0]}-${p[1]}-${p[2]}` : `${p[2]}-${p[1]}-${p[0]}`;
       }
+
+      let detectedTotal = null;
       const items = [];
-      for (const line of lines) {
-        if (/kopā|summa|total|pvn|vat|apmaks|karte|skaidr|čeks|datums|pv\s*nr/i.test(line)) continue;
-        const m = line.match(/(.+?)\s+(\d+[.,]\d{2})\s*€?\s*$/);
-        if (m) {
-          const name = m[1].replace(/[*#•-]+$/, '').trim();
-          const price = parseFloat(m[2].replace(',', '.'));
-          if (name.length >= 2 && price > 0 && price < 5000) {
-            items.push({ name, price, category: guessCategory(name) });
+      let pendingName = '';
+
+      const noiseRegex = /^(sia |veikals |k\.|juridisk|pvn |čeks |ceks |kase |bankas |vecums |paldies |nopeln|maxima |rī|kartes |pirkums|bezkontakt|termin|tirgot|laiks|debit |aid:|tvr:|tsi:|cvmr:|autoriz|pin |saglab|konta |reģistr|invnr|a=21|bez pvn|tavs ietaup|summa bez|===|---)/i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        const isTotalLine = /kopā apmaksai|summa apmaksai|^summa\s+\d|^kopā\s+\d|grand total/i.test(line) && !/bez atlaid|pvn|vat/i.test(line);
+        if (isTotalLine) {
+          const mT = line.match(/(\d[\d\s]*[.,]\d{2})/);
+          if (mT) {
+            const val = parseNum(mT[1]);
+            if (!isNaN(val) && val > 0 && val < 100000) detectedTotal = val;
+          }
+          pendingName = '';
+          continue;
+        }
+
+        if (/^atlaide/i.test(line)) {
+          const mNeg = line.match(/-\s*(\d+[.,]\d{2})/);
+          if (mNeg && items.length > 0) {
+            const disc = parseNum(mNeg[1]);
+            if (!isNaN(disc) && disc > 0) {
+              items[items.length - 1].price = Math.max(0.01, +(items[items.length - 1].price - disc).toFixed(2));
+            }
+          }
+          continue;
+        }
+
+        if (noiseRegex.test(line) || /^a=\d/i.test(line)) {
+          pendingName = '';
+          continue;
+        }
+
+        const mQtyPrice = line.match(/^\d+[.,]\d{2}\s*[xX×]\s*\d+.*?(\d+[.,]\d{2})\s*[A-Z]?\s*$/);
+        if (mQtyPrice && pendingName) {
+          const price = parseNum(mQtyPrice[1]);
+          if (!isNaN(price) && price > 0 && price < 10000) {
+            items.push({ name: pendingName, price, category: guessCategory(pendingName) });
+            pendingName = '';
+            continue;
           }
         }
+
+        const mSingle = line.match(/^(.+?)\s+(\d+[.,]\d{2})\s*[A-Z]?\s*$/);
+        if (mSingle && !/^\d+[.,]\d{2}/.test(line)) {
+          const name = mSingle[1].replace(/[*#•-]+$/, '').trim();
+          const price = parseNum(mSingle[2]);
+          if (name.length >= 2 && !/^(pvn|kopā|summa|atlaide|apmaks)/i.test(name) && !isNaN(price) && price > 0 && price < 10000) {
+            items.push({ name, price, category: guessCategory(name) });
+            pendingName = '';
+            continue;
+          }
+        }
+
+        if (/[a-zA-ZāčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]{3,}/.test(line) && !/^\d+$/.test(line)) {
+          pendingName = line;
+        }
       }
-      return { store, date, items };
+
+      if (detectedTotal === null && items.length > 0) {
+        detectedTotal = +(items.reduce((s, it) => s + it.price, 0)).toFixed(2);
+      }
+
+      return { store, date, items, detectedTotal };
     }
 
     async function runOcr() {
@@ -589,17 +690,29 @@
         const txt = (res && res.data && res.data.text ? res.data.text : '').trim();
         rawBox.value = txt || '(Teksts netika atpazīts)';
         const parsed = parseReceiptText(txt);
+
         if (parsed.store) document.getElementById('store-input').value = parsed.store;
         document.getElementById('date-input').value = parsed.date;
+        if (parsed.detectedTotal !== null) {
+          document.getElementById('fallback-total-input').value = parsed.detectedTotal.toFixed(2);
+        }
+
+        const container = document.getElementById('items-container');
+        container.innerHTML = '';
         if (parsed.items.length) {
-          document.getElementById('items-container').innerHTML = '';
           parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
           status.textContent = 'Atpazītas ' + parsed.items.length + ' rindas!';
           toast('Atpazītas ' + parsed.items.length + ' rindas');
+        } else if (parsed.detectedTotal !== null) {
+          addItemRow('Čeka pirkums', parsed.detectedTotal.toFixed(2), guessCategory(txt));
+          status.textContent = 'Preces neatradās, bet atradu summu ' + eur(parsed.detectedTotal);
+          toast('Atrasta summa ' + eur(parsed.detectedTotal), true);
         } else {
+          addItemRow('', '', 'Pārtika');
           status.textContent = 'Rindas neatradās — ieraksti manuāli zemāk.';
           toast('Pārbaudi tekstu un ieraksti rindas', true);
         }
+        updateFormTotal();
       } catch (err) {
         status.textContent = 'OCR kļūda: ' + (err.message || err);
         toast('OCR neizdevās — vari ievadīt manuāli', true);
@@ -615,9 +728,19 @@
         const name = inputs[0].value.trim();
         const price = parseFloat(inputs[1].value);
         const category = r.querySelector('select').value;
-        if (name && !isNaN(price) && price > 0) items.push({ name, price, category });
+        if (!isNaN(price) && price > 0) {
+          items.push({ name: name || 'Čeka pirkums', price, category });
+        }
       });
-      if (!items.length) return toast('Ieraksti vismaz 1 preci ar cenu!', true);
+
+      if (!items.length) {
+        const fallback = parseFloat(document.getElementById('fallback-total-input').value);
+        if (!isNaN(fallback) && fallback > 0) {
+          items.push({ name: 'Čeka pirkums', price: fallback, category: 'Pārtika' });
+        }
+      }
+
+      if (!items.length) return toast('Ieraksti vismaz 1 preci vai kopsummu!', true);
       receipts.unshift({ id: 'r_' + Date.now(), store, date, items });
       saveData();
       syncStores();
