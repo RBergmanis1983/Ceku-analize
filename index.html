@@ -2,892 +2,685 @@
 <html lang="lv">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ČekuAnalīze — 11 sadaļas, AI + OCR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ČekuAnalīze — Viedā čeku uzskaite</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #070B14;
-      --card: rgba(15, 23, 42, 0.82);
-      --card-solid: #0F172A;
-      --border: rgba(148, 163, 184, 0.18);
-      --text: #F1F5F9;
+      --card: #0F172A;
+      --card-2: #162036;
+      --border: #1E293B;
+      --text: #F8FAFC;
       --muted: #94A3B8;
-      --emerald: #10B981;
-      --cyan: #06B6D4;
-      --rose: #F43F5E;
-      --blue: #3B82F6;
-      --amber: #F59E0B;
-      --violet: #8B5CF6;
-      --pink: #EC4899;
-      --orange: #F97316;
-      --teal: #14B8A6;
-      --purple: #A855F7;
-      --yellow: #EAB308;
+      --accent: #10B981;
+      --accent-2: #06B6D4;
+      --danger: #F43F5E;
+      --warn: #F59E0B;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(at 0% 0%, rgba(16,185,129,0.12) 0px, transparent 48%),
-        radial-gradient(at 100% 0%, rgba(139,92,246,0.12) 0px, transparent 48%);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(16,185,129,0.12), transparent 45%),
+        radial-gradient(circle at 100% 0%, rgba(6,182,212,0.10), transparent 45%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      padding-bottom: 84px;
     }
-    @media (min-width: 768px) { body { flex-direction: row; } }
-
-    .sidebar {
-      display: none; width: 250px; min-height: 100vh; position: sticky; top: 0;
-      height: 100vh; background: var(--card); border-right: 1px solid var(--border);
-      padding: 20px; flex-direction: column; justify-content: space-between;
+    .header {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px;
+      background: rgba(7,11,20,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    @media (min-width: 768px) { .sidebar { display: flex; } }
-
-    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
     .brand-icon {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--emerald), var(--cyan));
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 18px;
     }
-    .brand h1 { font-size: 18px; font-weight: 800; }
-    .brand h1 span { color: #34D399; }
-
-    .nav-btn {
-      width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
-      border-radius: 12px; border: 1px solid transparent; background: transparent;
-      color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer;
-      transition: 0.2s; text-align: left;
+    .brand span { color: var(--accent); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .lang-select {
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; font-size: 12px; font-weight: 600;
+      max-width: 118px; outline: none;
     }
-    .nav-btn:hover { background: rgba(30,41,59,0.7); color: #fff; }
-    .nav-btn.active {
-      background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(6,182,212,0.16));
-      color: #34D399; border-color: rgba(16,185,129,0.35);
-    }
-
-    .mobile-header {
-      position: sticky; top: 0; z-index: 30; background: rgba(15,23,42,0.92);
-      backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
-      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    @media (min-width: 768px) { .mobile-header { display: none; } }
-
-    .mobile-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      background: rgba(15,23,42,0.95); backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 6px 4px;
-    }
-    @media (min-width: 768px) { .mobile-nav { display: none; } }
-    .mobile-nav .nav-btn {
-      flex-direction: column; gap: 2px; padding: 6px 8px; font-size: 10px;
-      justify-content: center; text-align: center; width: auto;
-    }
-
-    main { flex: 1; padding: 18px 16px 96px; max-width: 1120px; width: 100%; margin: 0 auto; }
-    @media (min-width: 768px) { main { padding: 28px 30px 40px; } }
-
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-      padding: 16px; box-shadow: 0 12px 30px -12px rgba(0,0,0,0.55); margin-bottom: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    .page-title { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
-    .page-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
-    .hidden { display: none !important; }
-
+    .card-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    @media (min-width: 900px) { .grid-2 { grid-template-columns: 1fr 1.25fr; } }
-    .grid-kpi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-    @media (min-width: 900px) { .grid-kpi { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
-
-    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
-    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
-
+    @media (min-width: 820px) { .grid-2 { grid-template-columns: 1fr 1.15fr; } }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 720px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 13px; }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-value { font-size: 20px; font-weight: 800; color: var(--text); }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 16px; border-radius: 12px; border: 1px solid transparent;
-      font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; color: #fff;
+      border: 1px solid transparent; border-radius: 12px;
+      padding: 11px 14px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.15s ease; color: var(--text); background: var(--card-2);
     }
-    .btn-primary { background: linear-gradient(135deg, var(--emerald), var(--cyan)); }
-    .btn-secondary { background: #1E293B; border-color: #334155; color: #E2E8F0; }
-    .btn-amber { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.45); color: #FBBF24; }
-    .btn-danger { background: rgba(244,63,94,0.15); border-color: rgba(244,63,94,0.35); color: #FB7185; }
-    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #031512; }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-danger { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.35); color: #FB7185; }
+    .btn-warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35); color: #FBBF24; padding: 7px 10px; font-size: 12px; }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
     .btn-block { width: 100%; }
-
-    .input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 12px;
-      background: #0B1120; border: 1px solid #334155; color: #fff; font-size: 13px; outline: none;
-    }
-    .input:focus, select:focus, textarea:focus { border-color: var(--emerald); }
-    textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, monospace; font-size: 12px; }
-
     .field-label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
-    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-
-    .lang-select {
-      width: auto; min-width: 110px; padding: 6px 10px; border-radius: 10px;
-      background: #0B1120; border: 1px solid #334155; color: #fff; font-size: 12px; font-weight: 600;
+    .input, .select, .textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; font-size: 14px; outline: none; font-family: inherit;
     }
-
-    .period-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .pill-btn {
-      padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      border: 1px solid #334155; background: #0B1120; color: var(--muted); cursor: pointer;
-    }
-    .pill-btn.active { background: rgba(16,185,129,0.2); border-color: var(--emerald); color: #34D399; }
-
-    .upload-box {
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; line-height: 1.45; }
+    .dropzone {
       position: relative; overflow: hidden;
-      border: 2px dashed #334155; border-radius: 16px; padding: 20px 14px;
-      text-align: center; cursor: pointer; background: rgba(11,17,32,0.6); transition: 0.2s;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-    }
-    .upload-box:hover { border-color: var(--emerald); }
-    .preview-img { max-width: 100%; max-height: 220px; border-radius: 12px; display: none; margin: 8px auto 0; }
-
-    .scan-overlay {
-      position: absolute; inset: 0; z-index: 20;
-      background: rgba(7, 11, 20, 0.88); backdrop-filter: blur(4px);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 10px; border-radius: 14px; padding: 16px;
+      min-height: 170px; border: 2px dashed #334155; border-radius: 14px;
+      background: rgba(15,23,42,0.5); cursor: pointer; text-align: center; padding: 12px;
+      margin-bottom: 10px;
     }
+    .dropzone img { max-height: 220px; max-width: 100%; border-radius: 10px; object-fit: contain; }
+    .scan-overlay {
+      position: absolute; inset: 0; z-index: 10;
+      background: rgba(7,11,20,0.88);
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    }
+    .scan-overlay.active { display: flex; }
     .scan-line {
       position: absolute; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, transparent, #10B981, #06B6D4, transparent);
-      box-shadow: 0 0 16px #10B981;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+      box-shadow: 0 0 18px var(--accent);
       animation: scanMove 1.4s ease-in-out infinite;
     }
+    @keyframes scanMove {
+      0% { top: 6%; opacity: 0.4; }
+      50% { top: 90%; opacity: 1; }
+      100% { top: 6%; opacity: 0.4; }
+    }
     .spinner {
-      width: 34px; height: 34px; border-radius: 50%;
-      border: 3px solid rgba(16,185,129,0.22); border-top-color: #10B981;
-      animation: spin 0.85s linear infinite;
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 3px solid rgba(16,185,129,0.22);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes scanMove {
-      0% { top: 8%; opacity: 0.35; }
-      50% { top: 88%; opacity: 1; }
-      100% { top: 8%; opacity: 0.35; }
-    }
-
     .item-row {
-      display: grid; grid-template-columns: 1fr 90px; gap: 6px;
-      background: rgba(11,17,32,0.75); border: 1px solid #1E293B;
-      border-radius: 12px; padding: 8px; margin-bottom: 8px; align-items: center;
+      display: grid; grid-template-columns: 1fr 92px; gap: 8px;
+      padding: 10px; border-radius: 12px;
+      background: var(--card-2); border: 1px solid var(--border);
+      margin-bottom: 8px;
     }
-    @media (min-width: 600px) { .item-row { grid-template-columns: 1.8fr 0.7fr 1.1fr auto; } }
-
+    .item-row-bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
     .badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
     }
-    .badge-cash { background: rgba(245,158,11,0.18); color: #FBBF24; border: 1px solid rgba(245,158,11,0.4); }
-    .badge-card { background: rgba(59,130,246,0.18); color: #60A5FA; border: 1px solid rgba(59,130,246,0.4); }
-
-    .progress-track { width: 100%; height: 10px; border-radius: 999px; background: #1E293B; overflow: hidden; margin: 6px 0; }
-    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
-
-    .status-text { font-size: 12px; font-weight: 600; color: #34D399; margin-top: 8px; min-height: 18px; }
-    .status-text.warn { color: #FBBF24; }
-    .status-text.err { color: #FB7185; }
-
-    .toast-container {
-      position: fixed; top: 14px; right: 14px; z-index: 100;
-      display: flex; flex-direction: column; gap: 8px; max-width: 320px; pointer-events: none;
+    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    @media (min-width: 720px) { .cat-grid { grid-template-columns: repeat(4, 1fr); } }
+    .cat-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 13px; padding: 11px; }
+    .bar-bg { height: 7px; border-radius: 999px; background: #0B1220; overflow: hidden; margin-top: 7px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .store-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 640px) { .store-list { grid-template-columns: repeat(2, 1fr); } }
+    .store-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 13px; border-radius: 12px;
+      background: var(--card-2); border: 1px solid var(--border);
+    }
+    .status-msg { font-size: 12px; font-weight: 600; margin: 8px 0; min-height: 18px; }
+    .status-ok { color: #34D399; }
+    .status-warn { color: #FBBF24; }
+    .status-err { color: #FB7185; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: rgba(7,11,20,0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 10px;
+    }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: transparent; border: none; color: var(--muted);
+      font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 12px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); background: rgba(16,185,129,0.12); }
+    .nav-icon { font-size: 18px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.72); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 440px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px;
     }
     .toast {
-      background: #064E3B; border: 1px solid #10B981; color: #D1FAE5;
-      padding: 10px 14px; border-radius: 12px; font-size: 12px; font-weight: 700;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      position: fixed; top: 68px; right: 16px; z-index: 80;
+      background: #064E3B; color: #A7F3D0; border: 1px solid #10B981;
+      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
     }
-    .toast.warn { background: #78350F; border-color: #F59E0B; color: #FEF3C7; }
-    .toast.err { background: #881337; border-color: #F43F5E; color: #FFE4E6; }
-
-    .duel-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: #1E293B; margin-top: 10px; }
-    .duel-rimi { background: linear-gradient(90deg, #E11D48, #FB7185); }
-    .duel-maxima { background: linear-gradient(90deg, #60A5FA, #2563EB); }
-
-    .receipt-item-card {
-      background: rgba(11,17,32,0.75); border: 1px solid #1E293B;
-      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    .toast.show { display: block; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .period-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .pill {
+      white-space: nowrap; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
     }
-    .cash-card {
-      border: 1px solid rgba(245,158,11,0.35);
-      background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(120,53,15,0.16));
+    .pill.active { background: rgba(16,185,129,0.16); color: #34D399; border-color: rgba(16,185,129,0.45); }
+    .receipt-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px;
     }
   </style>
 </head>
 <body>
 
-  <div class="toast-container" id="toast-container"></div>
-
-  <!-- DESKTOP SIDEBAR -->
-  <aside class="sidebar">
-    <div>
-      <div class="brand">
-        <div class="brand-icon">🧾</div>
-        <div>
-          <h1>Čeku<span>Analīze</span></h1>
-          <div style="font-size:11px;color:var(--muted);" data-i18n="appSub">11 sadaļas • AI + OCR</div>
-        </div>
-      </div>
-
-      <div style="margin-bottom:16px;">
-        <label class="field-label" data-i18n="langLabel">Valoda</label>
-        <select id="lang-select-desktop" class="lang-select" style="width:100%;" onchange="setLanguage(this.value)"></select>
-      </div>
-
-      <nav style="display:flex;flex-direction:column;gap:6px;">
-        <button class="nav-btn active" data-tab="scan" onclick="switchTab('scan')"><span>📷</span> <span data-i18n="navScan">Skenēt čeku</span></button>
-        <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')"><span>📊</span> <span data-i18n="navDash">Pārskats</span></button>
-        <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span>🧾</span> <span data-i18n="navHistory">Čeku vēsture</span></button>
-        <button class="nav-btn" data-tab="budgets" onclick="switchTab('budgets')"><span>💰</span> <span data-i18n="navBudgets">Budžeti</span></button>
-      </nav>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">🧾</div>
+      <div>Čeku<span>Analīze</span></div>
     </div>
-
-    <div style="font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:8px;">
-      <button class="btn btn-amber btn-sm btn-block" onclick="openQuickCash()">+ <span data-i18n="cashQuickBtn">Skaidra nauda</span></button>
-      <button class="btn btn-danger btn-sm btn-block" onclick="clearAllData()" data-i18n="clearAll">Notīrīt datus</button>
-    </div>
-  </aside>
-
-  <!-- MOBILE HEADER -->
-  <header class="mobile-header">
-    <div style="display:flex;align-items:center;gap:6px;">
-      <div class="brand-icon" style="width:28px;height:28px;font-size:14px;">🧾</div>
-      <strong style="font-size:15px;">Čeku<span style="color:#34D399;">Analīze</span></strong>
-    </div>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <select id="lang-select-mobile" class="lang-select" onchange="setLanguage(this.value)"></select>
-      <button class="btn btn-amber btn-sm" onclick="openQuickCash()">+ <span data-i18n="cashShort">Skaidra</span></button>
+    <div class="header-actions">
+      <select id="lang-select" class="lang-select" onchange="setLanguage(this.value)"></select>
+      <button class="btn btn-warn" onclick="openCashModal()">+ Skaidra</button>
     </div>
   </header>
 
-  <main>
-    <!-- TAB 1: SCAN -->
-    <section id="tab-scan">
-      <div class="row-between" style="margin-bottom:6px;">
-        <div>
-          <h2 class="page-title" data-i18n="scanTitle">Skenēt vai pievienot čeku</h2>
-          <p class="page-sub" style="margin-bottom:10px;" data-i18n="scanSub">AI automātiskā analīze vai ātrā skaidras naudas ievade.</p>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="loadSampleMaximaReceipt()" data-i18n="loadSample">Ielādēt testa Maxima čeku</button>
-      </div>
+  <div id="toast" class="toast"></div>
 
-      <!-- QUICK CASH CARD -->
-      <div class="card cash-card" id="quick-cash-card">
-        <div class="row-between" style="margin-bottom:10px;">
-          <strong style="color:#FBBF24;">💵 <span data-i18n="cashCardTitle">Ātrā ievade / Skaidra nauda</span></strong>
-          <select id="quick-method" style="width:auto;padding:6px 10px;font-size:12px;">
-            <option value="Skaidra nauda" data-i18n="payCash">💵 Skaidra nauda</option>
-            <option value="Karte" data-i18n="payCard">💳 Karte</option>
-          </select>
-        </div>
-        <div style="display:grid;grid-template-columns:1.5fr 0.7fr 1fr;gap:8px;margin-bottom:10px;">
-          <input id="quick-desc" class="input" type="text" data-i18n-placeholder="quickDescPh" placeholder="Apraksts (piem. Kafija, pusdienas)" />
-          <input id="quick-amount" class="input" type="number" step="0.01" min="0" placeholder="€" />
-          <select id="quick-cat"></select>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;">
-          <input id="quick-store" class="input" type="text" data-i18n-placeholder="quickStorePh" placeholder="Veikals / vieta (nav obligāti)" />
-          <input id="quick-date" class="input" type="date" />
-          <button class="btn btn-amber" onclick="saveQuickCash()" data-i18n="saveQuickBtn">Saglabāt</button>
-        </div>
-      </div>
+  <main class="container">
 
+    <!-- ==================== TAB: SCAN ==================== -->
+    <section id="view-scan" class="tab-view active">
       <div class="grid-2">
-        <!-- Left: Image + Raw OCR -->
+        <!-- Left: Store input + Camera/Upload + OCR Raw Text -->
         <div class="card">
+          <div class="card-title">
+            <span>📸 Čeka skenēšana</span>
+            <span style="font-size:11px;color:var(--muted);" id="ai-mode-badge">AI + OCR</span>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label class="field-label" for="manual-scan-store">Veikals (neobligāti — ieraksti manuāli, ja OCR neatpazīst)</label>
+            <input id="manual-scan-store" class="input" type="text" placeholder="Piem., Maxima, Rimi, Lidl, DEPO..." oninput="if(this.value.trim()) document.getElementById('form-store').value = this.value.trim();" />
+          </div>
+
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
             <label class="btn btn-primary btn-block" for="camera-input" style="cursor:pointer;">
               <input id="camera-input" type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event)" />
-              📷 <span>Nofotografēt</span>
+              📷 Nofotografēt
             </label>
-            <label class="btn btn-secondary btn-block" for="receipt-input" style="cursor:pointer;">
-              <input id="receipt-input" type="file" accept="image/*" hidden onchange="handleImageUpload(event)" />
-              🖼️ <span>Izvēlēties</span>
+            <label class="btn btn-outline btn-block" for="gallery-input" style="cursor:pointer;">
+              <input id="gallery-input" type="file" accept="image/*" hidden onchange="handleImageUpload(event)" />
+              🖼️ Izvēlēties
             </label>
           </div>
-          <label class="upload-box" for="camera-input">
-            <div id="scan-overlay" class="scan-overlay hidden">
+
+          <label class="dropzone" for="camera-input" id="dropzone">
+            <div class="scan-overlay" id="scan-overlay">
               <div class="scan-line"></div>
               <div class="spinner"></div>
-              <div id="scan-overlay-text" style="font-size:13px;font-weight:700;color:#34D399;">Gemini AI analizē čeku...</div>
+              <div id="scan-overlay-text" style="font-size:13px;font-weight:800;color:#34D399;">Gemini AI analizē čeku...</div>
             </div>
-            <div style="font-size:28px;">📸</div>
-            <div style="font-size:14px;font-weight:700;" data-i18n="uploadTitle">Fotografēt vai izvēlēties čeka attēlu</div>
-            <div style="font-size:12px;color:var(--muted);" data-i18n="uploadSub">AI analizēs uzreiz automātiski</div>
-            <img id="receipt-preview" class="preview-img" alt="Preview" />
+            <img id="preview-img" style="display:none;" alt="Čeka priekšskatījums" />
+            <div id="dropzone-placeholder">
+              <div style="font-size:32px;margin-bottom:6px;">🧾</div>
+              <div style="font-size:13px;font-weight:700;">Spied, lai nofotografētu čeku</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">Tuvāk un bez ēnām — precīzākai analīzei</div>
+            </div>
           </label>
 
-          <div style="display:flex;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-secondary btn-block" onclick="runOcrOnCurrentImage()" data-i18n="tryOcr">Atkārtot OCR</button>
-            <button type="button" class="btn btn-danger btn-block" onclick="resetScanForm()" data-i18n="clearBtn">Notīrīt</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-outline" onclick="rerunOCR()">🔄 Atkārtot OCR</button>
+            <button class="btn btn-danger" onclick="resetScanForm()">🗑️ Notīrīt</button>
           </div>
 
-          <div id="ocr-status" class="status-text"></div>
+          <div id="ocr-status" class="status-msg"></div>
 
-          <div style="margin-top:14px;">
+          <div style="margin-top:10px;">
             <div class="row-between" style="margin-bottom:6px;">
-              <label class="field-label" style="margin:0;" data-i18n="rawTextLabel">Atpazītais / ielīmētais čeka teksts</label>
-              <button type="button" class="btn btn-primary btn-sm" onclick="parseFromTextarea()" data-i18n="parseTextBtn">Analizēt tekstu</button>
+              <label class="field-label" style="margin:0;">Atpazītais / ielīmētais čeka teksts</label>
+              <button class="btn btn-primary btn-sm" onclick="analyzeRawText()">Analizēt tekstu</button>
             </div>
-            <textarea id="raw-text" data-i18n-placeholder="rawTextPh" placeholder="Ielīmē čeka tekstu šeit..."></textarea>
+            <textarea id="raw-text" class="textarea" placeholder="Šeit parādīsies OCR teksts vai ielīmē čeka tekstu manuāli..."></textarea>
           </div>
         </div>
 
-        <!-- Right: Parsed Form -->
+        <!-- Right: Editable Items & Save -->
         <div class="card">
-          <div class="row-between" style="margin-bottom:12px;">
-            <strong>📝 <span data-i18n="formTitle">Pārbaude un saglabāšana</span></strong>
-            <span id="parsed-items-count" class="badge" style="background:rgba(59,130,246,0.2);color:#60A5FA;">0</span>
+          <div class="card-title">
+            <span>📝 Pārbaude un saglabāšana</span>
+            <span class="badge" id="items-count-badge" style="background:rgba(16,185,129,0.16);color:#34D399;">0 rindas</span>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:12px;">
             <div>
-              <label class="field-label" data-i18n="storeLabel">Veikals</label>
+              <label class="field-label" for="form-store">Veikals</label>
               <input id="form-store" class="input" type="text" placeholder="Rimi, Maxima, DEPO..." />
             </div>
             <div>
-              <label class="field-label" data-i18n="dateLabel">Datums</label>
+              <label class="field-label" for="form-date">Datums</label>
               <input id="form-date" class="input" type="date" />
             </div>
           </div>
 
           <div class="row-between" style="margin-bottom:8px;">
-            <span class="field-label" style="margin:0;" data-i18n="itemsHeader">Preču rindas (11 sadaļas)</span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="addItemRow()">+ <span data-i18n="addRow">Pievienot rindu</span></button>
+            <span class="field-label" style="margin:0;">Preču rindas (11 sadaļas)</span>
+            <button class="btn btn-outline btn-sm" onclick="addFormItemRow('', '', 'Pārtika')">+ Pievienot rindu</button>
           </div>
 
-          <div id="items-container"></div>
+          <div id="form-items-container" style="max-height:380px;overflow-y:auto;padding-right:2px;margin-bottom:12px;"></div>
 
-          <div style="margin-top:10px;">
-            <label class="field-label" data-i18n="fallbackTotalLabel">Kopsumma no čeka, € (rezerve, ja nav preču rindu)</label>
-            <input id="form-total" class="input" type="number" step="0.01" min="0" placeholder="99.79" oninput="updateLiveTotal()" />
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="form-total">Kopsumma no čeka, € (rezerve, ja nav preču rindu)</label>
+            <input id="form-total" class="input" type="number" step="0.01" placeholder="Piem., 99.79" />
           </div>
 
-          <div class="row-between" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div class="row-between" style="padding-top:12px;border-top:1px solid var(--border);">
             <div>
-              <div style="font-size:11px;color:var(--muted);" data-i18n="totalLabel">Kopsumma</div>
-              <div id="live-total" style="font-size:24px;font-weight:800;color:#34D399;">€0.00</div>
+              <div style="font-size:11px;color:var(--muted);font-weight:700;">Kopsumma</div>
+              <div id="form-sum-display" style="font-size:24px;font-weight:900;color:#34D399;">€0.00</div>
             </div>
-            <button type="button" class="btn btn-primary" onclick="saveReceipt()" data-i18n="saveReceipt">Saglabāt čeku</button>
+            <button class="btn btn-primary" style="padding:13px 20px;font-size:14px;" onclick="saveReceipt()">💾 Saglabāt čeku</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: DASHBOARD -->
-    <section id="tab-dashboard" class="hidden">
-      <h2 class="page-title" data-i18n="dashTitle">Finanšu pārskats</h2>
-      <p class="page-sub" data-i18n="dashSub">Tavi saglabātie čeki un salīdzinājums</p>
-
-      <!-- PERIOD FILTER -->
-      <div class="card">
-        <div class="period-pills">
-          <button class="pill-btn active" data-period="all" onclick="setPeriod('all')" data-i18n="pAll">Visu laiku</button>
-          <button class="pill-btn" data-period="1m" onclick="setPeriod('1m')" data-i18n="p1m">Šomēnes</button>
-          <button class="pill-btn" data-period="3m" onclick="setPeriod('3m')" data-i18n="p3m">3 mēneši</button>
-          <button class="pill-btn" data-period="6m" onclick="setPeriod('6m')" data-i18n="p6m">Pusgads</button>
-          <button class="pill-btn" data-period="12m" onclick="setPeriod('12m')" data-i18n="p12m">Gads</button>
-          <button class="pill-btn" data-period="custom" onclick="setPeriod('custom')" data-i18n="pCustom">Cits...</button>
-        </div>
-        <div id="custom-date-row" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-          <div>
-            <label class="field-label" data-i18n="fromLabel">No</label>
-            <input id="period-from" class="input" type="date" onchange="renderDashboard()" />
-          </div>
-          <div>
-            <label class="field-label" data-i18n="toLabel">Līdz</label>
-            <input id="period-to" class="input" type="date" onchange="renderDashboard()" />
-          </div>
-        </div>
+    <!-- ==================== TAB: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="tab-view">
+      <div class="period-pills">
+        <button class="pill active" data-period="all" onclick="setPeriod('all')">Visi</button>
+        <button class="pill" data-period="month" onclick="setPeriod('month')">Šis mēnesis</button>
+        <button class="pill" data-period="week" onclick="setPeriod('week')">Pēdējās 7 dienas</button>
       </div>
 
-      <div class="grid-kpi">
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiTotal">Kopā iztērēts</div>
-          <div id="kpi-total" class="kpi-val" style="color:#34D399;">€0.00</div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Kopā iztērēts</div>
+          <div class="kpi-value" id="kpi-total">€0.00</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiCount">Čeku skaits</div>
-          <div id="kpi-count" class="kpi-val">0</div>
+        <div class="kpi">
+          <div class="kpi-label">Čeku skaits</div>
+          <div class="kpi-value" id="kpi-count">0</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiAvg">Vidējais čeks</div>
-          <div id="kpi-avg" class="kpi-val">€0.00</div>
+        <div class="kpi">
+          <div class="kpi-label">Vidējais čeks</div>
+          <div class="kpi-value" id="kpi-avg">€0.00</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiTop">Top sadaļa</div>
-          <div id="kpi-top" class="kpi-val" style="font-size:16px;">—</div>
+        <div class="kpi">
+          <div class="kpi-label">Top sadaļa</div>
+          <div class="kpi-value" id="kpi-top" style="font-size:16px;">—</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="row-between">
-          <strong>Rimi vs Maxima</strong>
-          <span id="duel-text" style="font-size:12px;color:var(--muted);">€0.00 vs €0.00</span>
+        <div class="card-title">
+          <span>📊 11 tēriņu sadaļas</span>
+          <span style="font-size:11px;color:var(--muted);">Automātiskais sadalījums</span>
         </div>
-        <div class="duel-bar">
-          <div id="duel-rimi" class="duel-rimi" style="width:50%;"></div>
-          <div id="duel-maxima" class="duel-maxima" style="width:50%;"></div>
-        </div>
+        <div class="cat-grid" id="categories-grid"></div>
       </div>
 
       <div class="card">
-        <strong style="display:block;margin-bottom:12px;" data-i18n="catSectionTitle">11 tēriņu sadaļas</strong>
-        <div id="cat-breakdown"></div>
-      </div>
-
-      <div class="card">
-        <strong style="display:block;margin-bottom:12px;" data-i18n="storesTitle">Veikali</strong>
-        <div id="store-breakdown"></div>
+        <div class="card-title">
+          <span>🏪 Veikali</span>
+          <span style="font-size:11px;color:var(--muted);">Pēc iztērētās summas</span>
+        </div>
+        <div class="store-list" id="stores-breakdown"></div>
       </div>
     </section>
 
-    <!-- TAB 3: HISTORY -->
-    <section id="tab-history" class="hidden">
-      <h2 class="page-title" data-i18n="historyTitle">Čeku vēsture</h2>
-      <p class="page-sub" data-i18n="historySub">Visi telefonā saglabātie čeki</p>
-      <div id="history-list"></div>
+    <!-- ==================== TAB: HISTORY ==================== -->
+    <section id="view-history" class="tab-view">
+      <div class="card">
+        <div class="card-title">
+          <span>🧾 Saglabātie čeki</span>
+          <span id="history-count" style="font-size:12px;color:var(--muted);">0 čeki</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          <input id="history-search" class="input" type="text" placeholder="Meklēt veikalu vai preci..." oninput="renderHistory()" />
+          <select id="history-cat-filter" class="select" onchange="renderHistory()"></select>
+        </div>
+        <div id="history-list"></div>
+      </div>
     </section>
 
-    <!-- TAB 4: BUDGETS -->
-    <section id="tab-budgets" class="hidden">
-      <h2 class="page-title" data-i18n="budgetsTitle">Budžeti</h2>
-      <p class="page-sub" data-i18n="budgetsSub">Mēneša limiti katrai sadaļai</p>
-      <div id="budgets-list"></div>
+    <!-- ==================== TAB: BUDGETS ==================== -->
+    <section id="view-budgets" class="tab-view">
+      <div class="card">
+        <div class="card-title">
+          <span>💰 Mēneša budžeti (11 sadaļas)</span>
+          <span style="font-size:11px;color:var(--muted);">Zaļš &lt;80% • Dzeltens 80–99% • Sarkans ≥100%</span>
+        </div>
+        <div id="budgets-list"></div>
+      </div>
     </section>
+
   </main>
 
-  <!-- MOBILE BOTTOM NAV -->
-  <nav class="mobile-nav">
-    <button class="nav-btn active" data-tab="scan" onclick="switchTab('scan')"><span>📷</span><span data-i18n="navScanShort">Skenēt</span></button>
-    <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')"><span>📊</span><span data-i18n="navDashShort">Pārskats</span></button>
-    <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span>🧾</span><span data-i18n="navHistoryShort">Čeki</span></button>
-    <button class="nav-btn" data-tab="budgets" onclick="switchTab('budgets')"><span>💰</span><span data-i18n="navBudgetsShort">Budžeti</span></button>
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="scan" onclick="switchTab('scan')">
+      <span class="nav-icon">📷</span><span>Skenēt</span>
+    </button>
+    <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <span class="nav-icon">📊</span><span>Pārskats</span>
+    </button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+      <span class="nav-icon">🧾</span><span>Čeki</span>
+    </button>
+    <button class="nav-btn" data-tab="budgets" onclick="switchTab('budgets')">
+      <span class="nav-icon">💰</span><span>Budžeti</span>
+    </button>
   </nav>
 
+  <!-- QUICK CASH MODAL -->
+  <div id="cash-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h3 style="font-size:16px;font-weight:800;">💵 Ātrā skaidras naudas ievade</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeCashModal()">✕</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label">Apraksts / vieta</label>
+        <input id="cash-desc" class="input" type="text" placeholder="Piem., Kafija, tirgus, koncerta biļete..." />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div>
+          <label class="field-label">Summa, €</label>
+          <input id="cash-amount" class="input" type="number" step="0.01" placeholder="10.00" />
+        </div>
+        <div>
+          <label class="field-label">Sadaļa</label>
+          <select id="cash-category" class="select"></select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-outline" onclick="closeCashModal()">Atcelt</button>
+        <button class="btn btn-primary" onclick="saveCashEntry()">Saglabāt</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // ==================== 20 LANGUAGES ====================
     const LANGUAGES = [
-      { code: 'lv', flag: '🇱🇻', name: 'Latviešu', dir: 'ltr' },
-      { code: 'lt', flag: '🇱🇹', name: 'Lietuvių', dir: 'ltr' },
-      { code: 'et', flag: '🇪🇪', name: 'Eesti', dir: 'ltr' },
-      { code: 'en', flag: '🇬🇧', name: 'English', dir: 'ltr' },
-      { code: 'de', flag: '🇩🇪', name: 'Deutsch', dir: 'ltr' },
-      { code: 'fr', flag: '🇫🇷', name: 'Français', dir: 'ltr' },
-      { code: 'es', flag: '🇪🇸', name: 'Español', dir: 'ltr' },
-      { code: 'it', flag: '🇮🇹', name: 'Italiano', dir: 'ltr' },
-      { code: 'pt', flag: '🇵🇹', name: 'Português', dir: 'ltr' },
-      { code: 'pl', flag: '🇵🇱', name: 'Polski', dir: 'ltr' },
-      { code: 'ru', flag: '🇷🇺', name: 'Русский', dir: 'ltr' },
-      { code: 'uk', flag: '🇺🇦', name: 'Українська', dir: 'ltr' },
-      { code: 'nl', flag: '🇳🇱', name: 'Nederlands', dir: 'ltr' },
-      { code: 'sv', flag: '🇸🇪', name: 'Svenska', dir: 'ltr' },
-      { code: 'fi', flag: '🇫🇮', name: 'Suomi', dir: 'ltr' },
-      { code: 'tr', flag: '🇹🇷', name: 'Türkçe', dir: 'ltr' },
-      { code: 'ar', flag: '🇸🇦', name: 'العربية', dir: 'rtl' },
-      { code: 'zh', flag: '🇨🇳', name: '中文', dir: 'ltr' },
-      { code: 'ja', flag: '🇯🇵', name: '日本語', dir: 'ltr' },
-      { code: 'ko', flag: '🇰🇷', name: '한국어', dir: 'ltr' }
+      { code: 'lv', flag: '🇱🇻', name: 'Latviešu' },
+      { code: 'lt', flag: '🇱🇹', name: 'Lietuvių' },
+      { code: 'et', flag: '🇪🇪', name: 'Eesti' },
+      { code: 'en', flag: '🇬🇧', name: 'English' },
+      { code: 'de', flag: '🇩🇪', name: 'Deutsch' },
+      { code: 'fr', flag: '🇫🇷', name: 'Français' },
+      { code: 'es', flag: '🇪🇸', name: 'Español' },
+      { code: 'it', flag: '🇮🇹', name: 'Italiano' },
+      { code: 'pt', flag: '🇵🇹', name: 'Português' },
+      { code: 'pl', flag: '🇵🇱', name: 'Polski' },
+      { code: 'ru', flag: '🇷🇺', name: 'Русский' },
+      { code: 'uk', flag: '🇺🇦', name: 'Українська' },
+      { code: 'nl', flag: '🇳🇱', name: 'Nederlands' },
+      { code: 'sv', flag: '🇸🇪', name: 'Svenska' },
+      { code: 'fi', flag: '🇫🇮', name: 'Suomi' },
+      { code: 'tr', flag: '🇹🇷', name: 'Türkçe' },
+      { code: 'ar', flag: '🇸🇦', name: 'العربية' },
+      { code: 'zh', flag: '🇨🇳', name: '中文' },
+      { code: 'ja', flag: '🇯🇵', name: '日本語' },
+      { code: 'ko', flag: '🇰🇷', name: '한국어' }
     ];
 
-    const I18N = {
-      lv: {
-        appSub: '11 sadaļas • AI + OCR', langLabel: 'Valoda',
-        navScan: 'Skenēt čeku', navDash: 'Pārskats', navHistory: 'Čeku vēsture', navBudgets: 'Budžeti',
-        navScanShort: 'Skenēt', navDashShort: 'Pārskats', navHistoryShort: 'Čeki', navBudgetsShort: 'Budžeti',
-        cashQuickBtn: 'Skaidra nauda', cashShort: 'Skaidra', clearAll: 'Notīrīt datus',
-        scanTitle: 'Skenēt vai pievienot čeku', scanSub: 'AI automātiskā analīze vai ātrā skaidras naudas ievade.',
-        loadSample: 'Ielādēt testa Maxima čeku', cashCardTitle: 'Ātrā ievade / Skaidra nauda',
-        payCash: '💵 Skaidra nauda', payCard: '💳 Karte', quickDescPh: 'Apraksts (piem. Kafija, pusdienas)',
-        quickStorePh: 'Veikals / vieta (nav obligāti)', saveQuickBtn: 'Saglabāt',
-        uploadTitle: 'Fotografēt vai izvēlēties čeka attēlu', uploadSub: 'AI analizēs uzreiz automātiski',
-        tryOcr: 'Atkārtot OCR', clearBtn: 'Notīrīt', rawTextLabel: 'Atpazītais / ielīmētais čeka teksts',
-        parseTextBtn: 'Analizēt tekstu', rawTextPh: 'Ielīmē čeka tekstu šeit...', formTitle: 'Pārbaude un saglabāšana',
-        storeLabel: 'Veikals', dateLabel: 'Datums', itemsHeader: 'Preču rindas (11 sadaļas)', addRow: 'Pievienot rindu',
-        fallbackTotalLabel: 'Kopsumma no čeka, € (rezerve, ja nav preču rindu)', totalLabel: 'Kopsumma', saveReceipt: 'Saglabāt čeku',
-        dashTitle: 'Finanšu pārskats', dashSub: 'Tavi saglabātie čeki un salīdzinājums',
-        pAll: 'Visu laiku', p1m: 'Šomēnes', p3m: '3 mēneši', p6m: 'Pusgads', p12m: 'Gads', pCustom: 'Cits...',
-        fromLabel: 'No', toLabel: 'Līdz', kpiTotal: 'Kopā iztērēts', kpiCount: 'Čeku skaits', kpiAvg: 'Vidējais čeks', kpiTop: 'Top sadaļa',
-        catSectionTitle: '11 tēriņu sadaļas', storesTitle: 'Veikali', historyTitle: 'Čeku vēsture', historySub: 'Visi telefonā saglabātie čeki',
-        budgetsTitle: 'Budžeti', budgetsSub: 'Mēneša limiti katrai sadaļai', noReceipts: 'Nav saglabātu čeku.',
-        deleteBtn: 'Dzēst', savedToast: 'Čeks saglabāts!', deletedToast: 'Čeks dzēsts.', clearConfirm: 'Dzēst visus saglabātos čekus?',
-        needAmount: 'Ievadi summu!', needDesc: 'Ievadi aprakstu!', cashFallbackStore: 'Skaidra nauda'
-      },
-      en: {
-        appSub: '11 categories • AI + OCR', langLabel: 'Language',
-        navScan: 'Scan receipt', navDash: 'Dashboard', navHistory: 'History', navBudgets: 'Budgets',
-        navScanShort: 'Scan', navDashShort: 'Overview', navHistoryShort: 'History', navBudgetsShort: 'Budgets',
-        cashQuickBtn: 'Cash', cashShort: 'Cash', clearAll: 'Clear data',
-        scanTitle: 'Scan or add receipt', scanSub: 'Automatic AI analysis or quick cash entry.',
-        loadSample: 'Load sample Maxima receipt', cashCardTitle: 'Quick entry / Cash',
-        payCash: '💵 Cash', payCard: '💳 Card', quickDescPh: 'Description (e.g. Coffee, lunch)',
-        quickStorePh: 'Store / place (optional)', saveQuickBtn: 'Save',
-        uploadTitle: 'Take photo or choose receipt image', uploadSub: 'AI analyzes automatically',
-        tryOcr: 'Retry OCR', clearBtn: 'Clear', rawTextLabel: 'Recognized / pasted receipt text',
-        parseTextBtn: 'Parse text', rawTextPh: 'Paste receipt text here...', formTitle: 'Review & save',
-        storeLabel: 'Store', dateLabel: 'Date', itemsHeader: 'Items (11 categories)', addRow: 'Add row',
-        fallbackTotalLabel: 'Receipt total, € (fallback if no items)', totalLabel: 'Total', saveReceipt: 'Save receipt',
-        dashTitle: 'Financial overview', dashSub: 'Your saved receipts & comparison',
-        pAll: 'All time', p1m: 'This month', p3m: '3 months', p6m: '6 months', p12m: '1 year', pCustom: 'Custom...',
-        fromLabel: 'From', toLabel: 'To', kpiTotal: 'Total spent', kpiCount: 'Receipts', kpiAvg: 'Average', kpiTop: 'Top category',
-        catSectionTitle: '11 spending categories', storesTitle: 'Stores', historyTitle: 'Receipt history', historySub: 'All receipts saved on device',
-        budgetsTitle: 'Budgets', budgetsSub: 'Monthly limits per category', noReceipts: 'No saved receipts yet.',
-        deleteBtn: 'Delete', savedToast: 'Receipt saved!', deletedToast: 'Receipt deleted.', clearConfirm: 'Delete all saved receipts?',
-        needAmount: 'Enter amount!', needDesc: 'Enter description!', cashFallbackStore: 'Cash'
-      }
-    };
+    // ==================== 11 CATEGORIES ====================
+    const CATEGORIES = [
+      'Pārtika',
+      'Veselība',
+      'Autoserviss',
+      'Izklaide',
+      'Neveselīgais',
+      'Drēbes',
+      'Elektronika',
+      'Būvmateriāli',
+      'Furnitūra',
+      'Rotaļlietas',
+      'Dārglietas'
+    ];
 
-    const CATEGORIES = ['Veselība', 'Pārtika', 'Autoserviss', 'Izklaide', 'Neveselīgais', 'Drēbes', 'Elektronika', 'Būvmateriāli', 'Furnitūra', 'Rotaļlietas', 'Dārglietas'];
     const CAT_COLORS = {
-      'Veselība': '#06B6D4',
       'Pārtika': '#10B981',
+      'Veselība': '#06B6D4',
       'Autoserviss': '#F97316',
       'Izklaide': '#8B5CF6',
       'Neveselīgais': '#F43F5E',
       'Drēbes': '#EC4899',
       'Elektronika': '#3B82F6',
-      'Būvmateriāli': '#F59E0B',
+      'Būvmateriāli': '#A8A29E',
       'Furnitūra': '#14B8A6',
-      'Rotaļlietas': '#A855F7',
+      'Rotaļlietas': '#F59E0B',
       'Dārglietas': '#EAB308'
     };
 
-    const STORAGE_KEY = 'ceku_analize_receipts_v5';
-    const BUDGET_KEY = 'ceku_analize_budgets_v5';
-    const LANG_KEY = 'ceku_analize_lang';
+    const CAT_ICONS = {
+      'Pārtika': '🛒',
+      'Veselība': '💊',
+      'Autoserviss': '🚗',
+      'Izklaide': '🎫',
+      'Neveselīgais': '🍺',
+      'Drēbes': '👕',
+      'Elektronika': '💻',
+      'Būvmateriāli': '🧱',
+      'Furnitūra': '🛋️',
+      'Rotaļlietas': '🧸',
+      'Dārglietas': '💍'
+    };
 
+    const DEFAULT_BUDGETS = {
+      'Pārtika': 300,
+      'Veselība': 60,
+      'Autoserviss': 200,
+      'Izklaide': 80,
+      'Neveselīgais': 50,
+      'Drēbes': 120,
+      'Elektronika': 100,
+      'Būvmateriāli': 150,
+      'Furnitūra': 200,
+      'Rotaļlietas': 60,
+      'Dārglietas': 100
+    };
+
+    // ==================== STATE ====================
+    let receipts = [];
+    let budgets = {};
     let currentLang = 'lv';
     let currentPeriod = 'all';
     let currentImageFile = null;
     let editingReceiptId = null;
-    let receipts = [];
-    let budgets = {
-      'Veselība': 60, 'Pārtika': 300, 'Autoserviss': 200, 'Izklaide': 100,
-      'Neveselīgais': 50, 'Drēbes': 120, 'Elektronika': 150, 'Būvmateriāli': 200,
-      'Furnitūra': 250, 'Rotaļlietas': 80, 'Dārglietas': 100
-    };
 
-    function t(key) {
-      return (I18N[currentLang] && I18N[currentLang][key]) || (I18N.lv[key]) || (I18N.en[key]) || key;
-    }
+    const fmt = v => '€' + Number(v || 0).toFixed(2);
+    const getReceiptTotal = r => (r.items || []).reduce((s, i) => s + Number(i.price || 0), 0);
 
-    function detectBrowserLanguage() {
-      const navLangs = navigator.languages || [navigator.language || 'lv'];
-      for (const l of navLangs) {
-        const code = String(l).toLowerCase().split('-')[0];
-        if (LANGUAGES.some(x => x.code === code)) return code;
-      }
-      return 'lv';
-    }
-
-    function initLangSelectors() {
-      const opts = LANGUAGES.map(l => `<option value="${l.code}">${l.flag} ${l.name}</option>`).join('');
-      document.querySelectorAll('.lang-select').forEach(sel => {
-        sel.innerHTML = opts;
-        sel.value = currentLang;
-      });
-    }
-
-    function setLanguage(code) {
-      const langObj = LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
-      currentLang = langObj.code;
-      try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
-      document.documentElement.lang = currentLang;
-      document.documentElement.dir = langObj.dir || 'ltr';
-      document.querySelectorAll('.lang-select').forEach(sel => sel.value = currentLang);
-      document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.getAttribute('data-i18n')));
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'))));
-      renderDashboard();
-      renderHistory();
-      renderBudgets();
-    }
-
-    function showToast(msg, type = 'ok') {
-      const box = document.getElementById('toast-container');
-      const div = document.createElement('div');
-      div.className = `toast ${type === 'warn' ? 'warn' : (type === 'err' ? 'err' : '')}`;
-      div.textContent = msg;
-      box.appendChild(div);
-      setTimeout(() => div.remove(), 3000);
-    }
-
-    function formatEUR(n) { return '€' + Number(n || 0).toFixed(2); }
-    function toNumber(str) {
-      const n = parseFloat(String(str || '').replace(',', '.').replace(/[^\d.-]/g, ''));
-      return isNaN(n) ? 0 : n;
-    }
-
-    function loadData() {
-      try {
-        currentLang = localStorage.getItem(LANG_KEY) || detectBrowserLanguage();
-        receipts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-        const savedB = JSON.parse(localStorage.getItem(BUDGET_KEY) || 'null');
-        if (savedB) budgets = { ...budgets, ...savedB };
-      } catch (e) { receipts = []; }
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(receipts));
-        localStorage.setItem(BUDGET_KEY, JSON.stringify(budgets));
-      } catch (e) {}
-    }
-
-    function switchTab(tabId) {
-      ['scan', 'dashboard', 'history', 'budgets'].forEach(id => {
-        document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tabId);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabId);
-      });
-      if (tabId === 'dashboard') renderDashboard();
-      if (tabId === 'history') renderHistory();
-      if (tabId === 'budgets') renderBudgets();
-    }
-
-    function openQuickCash() {
-      switchTab('scan');
-      document.getElementById('quick-cash-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      document.getElementById('quick-desc').focus();
-    }
-
-    function populateQuickCat() {
-      document.getElementById('quick-cat').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
-    }
-
-    function saveQuickCash() {
-      const desc = document.getElementById('quick-desc').value.trim();
-      const amount = toNumber(document.getElementById('quick-amount').value);
-      const category = document.getElementById('quick-cat').value || 'Pārtika';
-      const store = document.getElementById('quick-store').value.trim() || t('cashFallbackStore');
-      const date = document.getElementById('quick-date').value || new Date().toISOString().split('T')[0];
-      const method = document.getElementById('quick-method').value || 'Skaidra nauda';
-
-      if (!desc) return showToast(t('needDesc'), 'warn');
-      if (amount <= 0) return showToast(t('needAmount'), 'warn');
-
-      receipts.unshift({
-        id: 'r' + Date.now(),
-        store, date, method, total: amount,
-        items: [{ name: desc, price: amount, category }]
-      });
-      saveData();
-      document.getElementById('quick-desc').value = '';
-      document.getElementById('quick-amount').value = '';
-      document.getElementById('quick-store').value = '';
-      showToast(t('savedToast'));
-      renderDashboard();
-      renderHistory();
-      renderBudgets();
-    }
-
-    function guessCategory(name, store = '') {
-      const s = (name + ' ' + store).toLowerCase();
-      if (/gredzen|kaklarot|auskar|rokassprādz|rokasspradz|pulksten|zelt|sudrab|dārgliet|dargliet|briljant|juvelier|given|grenardi/.test(s)) return 'Dārglietas';
-      if (/rotaļ|rotal|plīš|plis|lācīt|lacit|lego|catan|galda spēl|galda spel|puzl|lelle|bērnu mant|bernu mant|playmobil/.test(s)) return 'Rotaļlietas';
-      if (/viski|visk|jack daniel|liķier|likier|bailey|ba1ley|malib|rūms|rums|šņab|snab|konjak|degvīn|degvin|alus|vīn|vin|prosecco|šampan|sampan|cigare|tabak|vape|red bull|monster|40%|18%|17%|0,7\s*l|0\.7\s*l|0,5\s*l|0\.5\s*l/.test(s)) return 'Neveselīgais';
-      if (/skapis|plaukts|kumode|gulta|vanna|izlietne|krēsls|kresls|galds|dīvān|divan|matrac|ikea|jysk|mēbel|mebel|furnit|spogul|paklāj|paklaj|aizkar/.test(s)) return 'Furnitūra';
-      if (/koncert|biļet|bilet|kino|teātr|teatr|festivāl|festival|spēle|sport|stadion|muzej|izstād|izstad|basein|spa|ceļojum/.test(s)) return 'Izklaide';
-      if (/aptiek|vitamīn|zāles|ibuprof|paracet|plākst|benu|euroaptiek/.test(s)) return 'Veselība';
-      if (/degviel|95 miles|dīzel|eļļa|filtr|riep|serviss|circle k|viada|neste|virši/.test(s)) return 'Autoserviss';
-      if (/čības|cibas|apavi|zābaki|kurpes|zeķes|krekls|jaka|bikses|džinsi|kleita|zara|h&m|apģērb/.test(s)) return 'Drēbes';
-      if (/kabel|usb|austiņ|lādētāj|baterij|telefon|pele|klaviat|dator|1a\.lv|rd electronics|euronics/.test(s)) return 'Elektronika';
-      if (/depo|senukai|kurši|k-rauta|skrūv|krāsa|līme|flīz|cement|urbi|instrument|būvmateri/.test(s)) return 'Būvmateriāli';
-      return 'Pārtika';
-    }
-
-    function addItemRow(name = '', price = '', category = 'Pārtika') {
-      const container = document.getElementById('items-container');
-      const row = document.createElement('div');
-      row.className = 'item-row';
-      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${c}</option>`).join('');
-      row.innerHTML = `
-        <input class="input item-name" type="text" value="${name.replace(/"/g, '&quot;')}" placeholder="Nosaukums" />
-        <input class="input item-price" type="number" step="0.01" value="${price}" placeholder="€" oninput="updateLiveTotal()" />
-        <select class="input item-cat">${opts}</select>
-        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove(); updateLiveTotal();">✕</button>
-      `;
-      container.appendChild(row);
-      updateLiveTotal();
-    }
-
-    function updateLiveTotal() {
-      const rows = document.querySelectorAll('#items-container .item-row');
-      let sum = 0, count = 0;
-      rows.forEach(r => {
-        const p = toNumber(r.querySelector('.item-price').value);
-        if (r.querySelector('.item-name').value.trim() || p !== 0) count++;
-        sum += p;
-      });
-      const fallback = toNumber(document.getElementById('form-total').value);
-      const finalTotal = count > 0 ? sum : fallback;
-      document.getElementById('live-total').textContent = formatEUR(finalTotal);
-      document.getElementById('parsed-items-count').textContent = count;
-    }
-
-    function setOcrStatus(msg, cls = '') {
-      const el = document.getElementById('ocr-status');
-      el.className = `status-text ${cls}`;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
       el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
     }
 
-    function showScanOverlay(msg) {
-      const overlay = document.getElementById('scan-overlay');
-      const textEl = document.getElementById('scan-overlay-text');
-      if (textEl) textEl.textContent = msg;
-      if (overlay) overlay.classList.remove('hidden');
+    function setOcrStatus(msg, type = 'ok') {
+      const el = document.getElementById('ocr-status');
+      el.textContent = msg;
+      el.className = 'status-msg ' + (type === 'err' ? 'status-err' : (type === 'warn' ? 'status-warn' : 'status-ok'));
+    }
+
+    function showScanOverlay(text) {
+      document.getElementById('scan-overlay-text').textContent = text;
+      document.getElementById('scan-overlay').classList.add('active');
     }
 
     function hideScanOverlay() {
-      const overlay = document.getElementById('scan-overlay');
-      if (overlay) overlay.classList.add('hidden');
+      document.getElementById('scan-overlay').classList.remove('active');
     }
 
-    function resetScanForm() {
-      hideScanOverlay();
-      editingReceiptId = null;
-      document.getElementById('raw-text').value = '';
-      document.getElementById('form-store').value = '';
-      document.getElementById('form-total').value = '';
-      document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('items-container').innerHTML = '';
-      addItemRow();
-      setOcrStatus('');
-    }
-
-    function loadSampleMaximaReceipt() {
-      const sample = `MAXIMA Latvija
-28.12.2026
-Iepirkumu maisiņš 38x10x64cm   0,30 A
-Viskijs JACK DANIEL'S 40% 0.7L 21,99 A
-Likieris MALIBU 18% 0.5L       11,99 A
-Krēmliķieris BAILEY'S 17% 0.5L 15,99 A
-Pievēdi čības SEVEN LEMON 37-42 9,99 A
-Atlaide: -4,00
-Rotaļu garāža TEAMSTERZ        29,99 A
-Atlaide: -10,00
-Galda spēle Catan LV           46,99 A
-Atlaide: -23,50
-Plīša lācītis                  19,99 A
-SUMMA apmaksai                 99,79
-Bankas karte                   99,79`;
-      document.getElementById('raw-text').value = sample;
-      parseFromTextarea();
-    }
-
-    async function handleImageUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      currentImageFile = file;
-      const preview = document.getElementById('receipt-preview');
-      preview.src = URL.createObjectURL(file);
-      preview.style.display = 'block';
-
-      const okAi = await analyzeWithGeminiAI(file);
-      if (!okAi) runOcrOnCurrentImage();
-    }
-
-    async function analyzeWithGeminiAI(file) {
-      showScanOverlay('Gemini AI analizē čeku...');
-      setOcrStatus('Gemini AI analizē čeku...');
+    function persist() {
       try {
-        const base64 = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result).split(',')[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
+        localStorage.setItem('ceku_v10_receipts', JSON.stringify(receipts));
+        localStorage.setItem('ceku_v10_budgets', JSON.stringify(budgets));
+        localStorage.setItem('ceku_v10_lang', currentLang);
+      } catch (e) {}
+    }
 
-        const prompt = `Izanalizē šo čeka fotogrāfiju un atgriez TIKAI derīgu JSON objektu.
-Noteikumi:
-1. Nosaki veikalu (store), datumu YYYY-MM-DD (date) un kopējo apmaksas summu (total) —忽略 "SUMMA bez atlaides".
-2. Izvelc visas pirktās preces (items) un ATŅEM katras preces atlaidi no tās cenas, lai preču summa sakristu ar kopējo apmaksas summu.
-3. NEIEKĻAUJ PVN, bankas kartes vai Paldies kartes rindas kā preces.
-4. Katrai precei izvēlies precīzāko kategoriju (category) TIKAI no šīm 11:
-${CATEGORIES.join(', ')}
-- Alkohols (viskijs, liķieris, alus, vīns), cigaretes, enerģijas dzērieni -> Neveselīgais
-- Koncerti, sporta pasākumi, kino, teātris, biļetes, pasākumi -> Izklaide
-- Bērnu rotaļlietas, plīša lācītis, Lego, galda spēles (piem. Catan), puzles -> Rotaļlietas
-- Gredzeni, kaklarotas, auskari, rokassprādzes, pulksteņi, zelta un sudraba rotas, dārglietas -> Dārglietas
-- Čības, apavi, apģērbs -> Drēbes
-- Būvmateriāli, instrumenti (DEPO, Senukai, Kurši) -> Būvmateriāli
-- Mēbeles, skapji, plaukti, kumodes, gultas, vannas, izlietnes, krēsli, galdi un mājas sadzīve -> Furnitūra`;
-
-        const payload = {
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: prompt },
-              { inlineData: { mimeType: file.type || 'image/jpeg', data: base64 } }
-            ]
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'OBJECT',
-              properties: {
-                store: { type: 'STRING' },
-                date: { type: 'STRING' },
-                total: { type: 'NUMBER' },
-                items: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      name: { type: 'STRING' },
-                      price: { type: 'NUMBER' },
-                      category: { type: 'STRING' }
-                    },
-                    required: ['name', 'price', 'category']
-                  }
-                }
-              },
-              required: ['store', 'total', 'items']
-            }
-          }
-        };
-
-        const apiKey = '';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) return false;
-        const json = await res.json();
-        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) return false;
-        const data = JSON.parse(text);
-
-        document.getElementById('form-store').value = data.store || 'Cits';
-        if (data.date) document.getElementById('form-date').value = data.date;
-        document.getElementById('form-total').value = Number(data.total || 0).toFixed(2);
-        document.getElementById('items-container').innerHTML = '';
-        (data.items || []).forEach(it => {
-          const cat = CATEGORIES.includes(it.category) ? it.category : guessCategory(it.name, data.store);
-          addItemRow(it.name, Number(it.price || 0).toFixed(2), cat);
-        });
-        setOcrStatus(`Gemini AI atpazina ${data.items?.length || 0} preces, kopsumma ${formatEUR(data.total)}.`);
-        hideScanOverlay();
-        return true;
+    function loadState() {
+      try {
+        receipts = JSON.parse(localStorage.getItem('ceku_v10_receipts')) || [];
+        budgets = JSON.parse(localStorage.getItem('ceku_v10_budgets')) || { ...DEFAULT_BUDGETS };
+        CATEGORIES.forEach(c => { if (budgets[c] === undefined) budgets[c] = DEFAULT_BUDGETS[c] || 100; });
+        const savedLang = localStorage.getItem('ceku_v10_lang');
+        if (savedLang && LANGUAGES.some(l => l.code === savedLang)) {
+          currentLang = savedLang;
+        } else {
+          const navLang = (navigator.language || 'lv').slice(0, 2).toLowerCase();
+          currentLang = LANGUAGES.some(l => l.code === navLang) ? navLang : 'lv';
+        }
       } catch (e) {
-        hideScanOverlay();
-        return false;
+        receipts = [];
+        budgets = { ...DEFAULT_BUDGETS };
       }
     }
 
-    async function preprocessImageForOcr(file) {
+    function initLanguageSelector() {
+      const sel = document.getElementById('lang-select');
+      sel.innerHTML = LANGUAGES.map(l => `<option value="${l.code}">${l.flag} ${l.name}</option>`).join('');
+      sel.value = currentLang;
+    }
+
+    function setLanguage(code) {
+      currentLang = code;
+      persist();
+      showToast('Valoda nomainīta: ' + (LANGUAGES.find(l => l.code === code)?.name || code));
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + tab)?.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'history') renderHistory();
+      if (tab === 'budgets') renderBudgets();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setPeriod(p) {
+      currentPeriod = p;
+      document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.period === p));
+      renderDashboard();
+    }
+
+    // ==================== CATEGORY GUESSER (11 SECTIONS) ====================
+    function guessCategory(name) {
+      const n = String(name || '').toLowerCase();
+
+      // 1. Dārglietas
+      if (/(gredzen|kaklarot|auskar|rokassprādz|rokasspradz|pulksten|zelta|sudraba|briljant|dimant|kulon|ķēdīt|kedit|juvelier|given|gold|silver|watch|ring|necklace|bracelet|earring)/i.test(n)) {
+        return 'Dārglietas';
+      }
+      // 2. Rotaļlietas
+      if (/(rotaļ|rotal|plīš|plis|lācīt|lacit|lego|catan|spēl|spel|puzl|garāž|garaz|teansterz|lell|mašīnīt|masinit|bērnu\s*mantiņ|toy|plush|game)/i.test(n)) {
+        return 'Rotaļlietas';
+      }
+      // 3. Furnitūra
+      if (/(skap|plaukt|kumod|gult|matrac|dīvān|divan|krēsl|kresl|gald|vann|izlietn|duš|dus|tualet|spogul|lamp|aizkar|paklāj|paklaj|jysk|ikea|furniture|sofa|cabinet)/i.test(n)) {
+        return 'Furnitūra';
+      }
+      // 4. Būvmateriāli
+      if (/(ķieģel|kiegel|cement|ģips|gips|krās|kras|laka|skrūv|skruv|nagl|urbj|flīz|fliz|lamināt|laminat|reģips|regips|putas|silikons|depo|k\s*senukai|kurši|kursi|tapet|caurul|kokmateriāl|dēļ|del)/i.test(n)) {
+        return 'Būvmateriāli';
+      }
+      // 5. Neveselīgais (alkohols, cigaretes, enerģijas dzērieni, 18+)
+      if (/(visk|whisk|likier|baile|ba1le|jack\s*daniel|malib|šņab|snab|vodk|alus|beer|vīn|vin|wine|sidr|džin|dzin|rums|rum|konjak|brend|tekil|šampan|sampan|prosecc|cigaret|tabak|vape|iqos|heets|red\s*bull|monster|dynamit|0[.,][57]\s*l|[1-4]\d\s*%|18\+)/i.test(n)) {
+        return 'Neveselīgais';
+      }
+      // 6. Drēbes
+      if (/(čīb|cib|apav|zābak|zabak|kurp|krosen|jak|krekls|t-krekls|bikses|džins|dzins|kleit|svārk|svark|zeķ|zek|veļ|vel|šall|sall|cepur|cimd|seven\s*lenon|zara|h&m|reserved|sinsay)/i.test(n)) {
+        return 'Drēbes';
+      }
+      // 7. Elektronika
+      if (/(usb|kabel|lādēt|ladet|austiņ|austin|telef|iphone|samsung|dator|pele|klaviat|powerbank|tv|televiz|baterij|lampiņ|led\s*spuldz|1a\.lv|euronics|rd\s*electronics|tet)/i.test(n)) {
+        return 'Elektronika';
+      }
+      // 8. Veselība
+      if (/(aptiek|benu|mēness|meness|euroaptiek|vitamīn|vitamin|magnij|ibumet|paracetamol|zāl|zal|plākster|plakster|termometr|ārst|arst|zobārst|zobarst|medicīn|medicin)/i.test(n)) {
+        return 'Veselība';
+      }
+      // 9. Autoserviss
+      if (/(degviel|benzīn|benzin|dīzel|dizel|circle\s*k|viada|neste|virši|virsi|eļļ|ell|riep|filtr|mazgāšan|mazgasan|autoserviss|servis|remont|bremz|akumulat)/i.test(n)) {
+        return 'Autoserviss';
+      }
+      // 10. Izklaide (koncerti, sports, pasākumi, kino, teātris)
+      if (/(koncert|biļet|bilet|festivāl|festival|sports|spēles\s*biļet|hokej|basketbol|futbol|kino|forum\s*cinemas|apollo\s*kino|teātr|teatr|opera|izstād|izstad|muzej|akvapark|pārgāj|pargaj|pasākum|pasakum)/i.test(n)) {
+        return 'Izklaide';
+      }
+      // 11. Pārtika (noklusējums)
+      return 'Pārtika';
+    }
+
+    // ==================== STORE GUESSER ====================
+    function guessStore(text) {
+      const t = text.toLowerCase();
+      if (/maxima/.test(t)) return 'Maxima';
+      if (/rimi/.test(t)) return 'Rimi';
+      if (/lidl/.test(t)) return 'Lidl';
+      if (/elvi/.test(t)) return 'Elvi';
+      if (/top!/.test(t)) return 'Top!';
+      if (/mego/.test(t)) return 'Mego';
+      if (/depo/.test(t)) return 'DEPO';
+      if (/senukai/.test(t)) return 'K Senukai';
+      if (/kurši|kursi/.test(t)) return 'Kurši';
+      if (/circle\s*k/.test(t)) return 'Circle K';
+      if (/viada/.test(t)) return 'Viada';
+      if (/neste/.test(t)) return 'Neste';
+      if (/virši|virsi/.test(t)) return 'Virši';
+      if (/benu/.test(t)) return 'BENU Aptieka';
+      if (/mēness\s*aptieka|meness/.test(t)) return 'Mēness Aptieka';
+      if (/jysk/.test(t)) return 'JYSK';
+      if (/ikea/.test(t)) return 'IKEA';
+      return 'Cits';
+    }
+
+    // ==================== IMAGE TO BASE64 + PREPROCESS ====================
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function preprocessImageForOCR(file) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const maxW = 1800;
-          const scale = img.width > maxW ? maxW / img.width : 1;
           const canvas = document.createElement('canvas');
+          const scale = Math.min(2, 2200 / Math.max(img.width, img.height));
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
@@ -907,192 +700,384 @@ ${CATEGORIES.join(', ')}
       });
     }
 
-    async function runOcrOnCurrentImage() {
-      if (!currentImageFile) return setOcrStatus('Vispirms izvēlies čeka attēlu.', 'warn');
-      showScanOverlay('OCR nolasa tekstu no attēla...');
-      setOcrStatus('OCR nolasa tekstu no attēla...');
-      try {
-        const processed = await preprocessImageForOcr(currentImageFile);
-        const result = await Tesseract.recognize(processed, 'lav+eng');
-        document.getElementById('raw-text').value = result?.data?.text || '';
-        parseFromTextarea();
-      } catch (e) {
-        setOcrStatus('OCR neizdevās. Ielīmē tekstu manuāli.', 'err');
-      } finally {
-        hideScanOverlay();
-      }
+    // ==================== GEMINI AI VISION ====================
+    async function analyzeWithGeminiAI(file) {
+      const base64Data = await fileToBase64(file);
+      const apiKey = ""; // Canvas vidē tiek padota automātiski
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `Izanalizē šo veikala čeka attēlu.
+Atgriez TIKAI JSON objektu pēc šādas shēmas:
+- store: veikala nosaukums (piem. "Maxima", "Rimi", "DEPO", "Lidl", "Cits")
+- date: datums YYYY-MM-DD formātā
+- total: gala summa APMAKSAI (skaitlis ar punktu, nevis bez atlaides!)
+- items: masīvs ar KATRU nopirkto preci atsevišķi (ar jau atņemtu atlaidi, ja precei ir atlaide!). Nekad neapvieno vairākas preces kopā. Katrai precei: { name, price, category }.
+Atļautās kategorijas (izvēlies precīzāko): ${CATEGORIES.join(', ')}.
+Noteikumi:
+- Alkohols, cigaretes, enerģijas dzērieni -> "Neveselīgais"
+- Koncerti, sporta spēles, kino, teātris, pasākumi -> "Izklaide"
+- Rotaļlietas, plīša lācīši, galda spēles, Lego -> "Rotaļlietas"
+- Gredzeni, kaklarotas, auskari, rokassprādzes, pulksteņi, zelts, sudrabs -> "Dārglietas"
+- Skapji, plaukti, kumodes, gultas, vannas, izlietnes, mēbeles -> "Furnitūra"
+- Būvmateriāli, instrumenti, krāsas, flīzes -> "Būvmateriāli"`;
+
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType: file.type || 'image/jpeg', data: base64Data } }
+          ]
+        }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              store: { type: 'STRING' },
+              date: { type: 'STRING' },
+              total: { type: 'NUMBER' },
+              items: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    name: { type: 'STRING' },
+                    price: { type: 'NUMBER' },
+                    category: { type: 'STRING' }
+                  },
+                  required: ['name', 'price', 'category']
+                }
+              }
+            },
+            required: ['store', 'total', 'items']
+          }
+        }
+      };
+
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Gemini API unavailable');
+      const result = await res.json();
+      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty Gemini response');
+      return JSON.parse(text);
     }
 
-    function parseReceiptText(raw) {
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const lowAll = raw.toLowerCase();
-      let store = 'Cits';
-      if (lowAll.includes('maxima')) store = 'Maxima';
-      else if (lowAll.includes('rimi')) store = 'Rimi';
-      else if (lowAll.includes('lidl')) store = 'Lidl';
-      else if (lowAll.includes('depo')) store = 'DEPO';
-      else if (lowAll.includes('elvi')) store = 'Elvi';
-      else if (lowAll.includes('ikea')) store = 'IKEA';
-      else if (lowAll.includes('jysk')) store = 'JYSK';
+    // ==================== ROBUST OCR TEXT PARSER ====================
+    function parseReceiptText(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const store = guessStore(rawText);
 
+      // Meklējam gala summu APMAKSAI (ignorējam "bez atlaides")
       let detectedTotal = null;
+      const totalPatterns = [
+        /(?:summa\s*apmaksai|apmaksai|apm\.?|kopa\s*apmaksai|kop[aā]\s*eur)\D{0,18}(\d{1,5}[.,]\d{2})/i,
+        /(?:bankas\s*karte|karte|card|a\s*ankas\s*karte)\D{0,25}(\d{1,5}[.,]\d{2})/i,
+        /(?:eur)\s*[:=]?\s*(\d{1,5}[.,]\d{2})/i
+      ];
+      for (const pat of totalPatterns) {
+        const m = rawText.match(pat);
+        if (m) {
+          const val = parseFloat(m[1].replace(',', '.'));
+          if (val > 0 && val < 5000) { detectedTotal = val; break; }
+        }
+      }
+
+      const stopItemsRegex = /(summa\s*bez\s*atlaid|bez\s*atlaides|apmaksai|bankas\s*karte|a\s*ankas\s*karte|toapksa|paldies\s*karte|tavs\s*ietaup|taus\s*tetaupt|ietaup[īi]jum|vecums\s*noteikts|skaidra\s*nauda|atlikums\s*eur|pvn\s*\d+%)/i;
+      const noiseRegex = /(sia\s|re[gģ]\.?\s*nr|pvn\s*re|kase\s*nr|čeka\s*nr|ceka\s*nr|sas\s*nr|adrese|tālrun|talrun|gatve|iela\s*\d|riga|rīga|paldies\s*par|uz\s*redz|www\.|https?:|gn\s*ill|nin0|n1n0)/i;
+      const qtyLineRegex = /^\s*\d+[.,]?\d*\s*[xX×kK*+]\s*\d+/i;
+      const discountLineRegex = /(atlaid|atlaide|atlaidi|cena\s*ar\s*atlaid|-\s*\d{1,4}[.,]\d{2})/i;
+      const anyPriceRegex = /(\d{1,4}[.,]\d{2})/g;
+
       const items = [];
       let pendingName = '';
       let reachedSummary = false;
 
-      const stopItemsRegex = /summa\s+bez\s+atlaid|summa\s+apmaks|kop[aā]\s+apmaks|tavs\s+ietaup|taus\s+tetaup|ietaup[iī]j|tetaup|a?\s*ankas\s*karte|bankas\s+karte|toapksa|apmaks[aā]|paldies\s+karte|pvn\s*\d+%/i;
-      const noiseRegex = /bez\s+pvn|pvn|kop[aā]|maxima\s+nauda|uzkr[aā]j|vecums\s+noteikts|gn\s*ill|n[i1]n[o0]py|ietaup|tetaup/i;
-      const discountPriceRegex = /(?:atlaid[ei]|cena\s+(?:ar|or)\s+atlaid[ei])\D{0,10}(\d{1,4}[.,]\d{2})/i;
-      const discountMinusRegex = /-\s*(\d{1,4}[.,]\d{2})/;
-      const qtyLineRegex = /^\d{1,4}[.,]\d{2}\s*[xX×*]\s*\d/;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
 
-      for (const line of lines) {
-        // Meklējam cenu arī tad, ja OCR rindas beigās pielicis liekus simbolus (piem. "21,99 A", "9.99 EEE He")
-        const priceMatch = line.match(/(-?\d{1,4}[.,]\d{2})\s*(?:[A-Za-z€"'|—-]{0,12})\s*$/);
-        const anyPriceMatch = line.match(/(\d{1,4}[.,]\d{2})/);
         if (stopItemsRegex.test(line)) {
-          if (priceMatch && !/bez\s+atlaid/i.test(line)) {
-            const p = toNumber(priceMatch[1]);
-            if (p > 0 && detectedTotal === null) detectedTotal = p;
-          }
           reachedSummary = true;
           continue;
         }
-        if (reachedSummary || noiseRegex.test(line)) continue;
+        if (reachedSummary) continue;
+        if (noiseRegex.test(line)) continue;
 
-        // Ja OCR izlasījis "atlaide: (Cena ar atlaidi 23.49)", izmantojam šo jau gatavo atlaides cenu!
-        const dp = line.match(discountPriceRegex);
-        if (dp) {
-          const finalPrice = toNumber(dp[1]);
-          if (items.length > 0 && finalPrice > 0) {
-            items[items.length - 1].price = finalPrice;
-          } else if (pendingName && finalPrice > 0) {
-            items.push({ name: pendingName, price: finalPrice, category: guessCategory(pendingName, store) });
+        // Atlaides rinda — piem., "Atlaide: (Cena ar atlaidi 9.99) -10,00"
+        if (discountLineRegex.test(line)) {
+          const discPriceMatches = [...line.matchAll(/(\d{1,4}[.,]\d{2})/g)].map(m => parseFloat(m[1].replace(',', '.')));
+          const hasDiscountedPrice = /cena\s*(?:ar|or)\s*atlaid/i.test(line) || /atlaidi\s*\d/i.test(line);
+          if (hasDiscountedPrice && discPriceMatches.length > 0 && items.length > 0) {
+            items[items.length - 1].price = discPriceMatches[0];
+          } else if (discPriceMatches.length > 0 && items.length > 0 && /-\s*\d+[.,]\d{2}/.test(line)) {
+            const discVal = discPriceMatches[discPriceMatches.length - 1];
+            const nextPrice = items[items.length - 1].price - discVal;
+            if (nextPrice >= 0.01) items[items.length - 1].price = Number(nextPrice.toFixed(2));
+          }
+          continue;
+        }
+
+        // Atrodam visas cenas rindā
+        const priceMatches = [...line.matchAll(anyPriceRegex)];
+        if (priceMatches.length > 0) {
+          const lastMatch = priceMatches[priceMatches.length - 1];
+          const priceVal = parseFloat(lastMatch[1].replace(',', '.'));
+          if (priceVal <= 0 || priceVal > 3000) continue;
+
+          // Ja tā ir daudzuma rinda (piem., "15,99 X 1 gab."), ņemam nosaukumu no iepriekšējās rindas
+          let name = '';
+          if (qtyLineRegex.test(line) || /^\s*\d+[.,]\d{2}/.test(line)) {
+            name = pendingName || line.replace(/\s+[A-Z]\s*$/, '').trim();
             pendingName = '';
+          } else {
+            name = line.slice(0, lastMatch.index).replace(/[|;:,.\-_*]+$/, '').trim();
+            if (name.length < 3 && pendingName) {
+              name = pendingName;
+              pendingName = '';
+            }
           }
-          continue;
-        }
 
-        // Ja ir parasta atlaides rinda ar mīnusu (piem. "Atlaide: -4,00")
-        if (/atlaid/i.test(line) || /-\s*\d{1,4}[.,]\d{2}/.test(line)) {
-          const dm = line.match(discountMinusRegex);
-          if (dm && items.length > 0) {
-            items[items.length - 1].price = Math.max(0, items[items.length - 1].price - toNumber(dm[1]));
-          }
-          continue;
-        }
-
-        // Meklējam cenu arī rindas vidū, lai nepazaudētu nevienu preci un katru izdalītu atsevišķi
-        const effectiveMatch = priceMatch || anyPriceMatch;
-        if (effectiveMatch) {
-          const price = toNumber(effectiveMatch[1]);
-          const isQtyLine = qtyLineRegex.test(line) || /gab\.?|pud\.?|kg\b/i.test(line);
-          let name = isQtyLine
-            ? (pendingName || line.slice(0, effectiveMatch.index).trim())
-            : (line.slice(0, effectiveMatch.index).trim() || pendingName);
+          if (!name || name.length < 2) name = `Prece #${items.length + 1}`;
+          items.push({
+            name,
+            price: Number(priceVal.toFixed(2)),
+            category: guessCategory(name)
+          });
           pendingName = '';
-          // Primāri veidojam atsevišķu preces rindu katrai atrastajai summai
-          if ((!name || name.length < 2) && price > 0) {
-            name = `Prece #${items.length + 1}`;
-          }
-          if (price > 0 && price < 500) {
-            items.push({ name, price, category: guessCategory(name, store) });
-          }
-        } else if (line.length >= 3 && !/^\d+$/.test(line) && !qtyLineRegex.test(line) && /[a-zāčēģīķļņšūž]{2,}/i.test(line)) {
-          pendingName = line.replace(/^[|•*\s]+/, '').trim();
+        } else if (line.length >= 3 && /[a-zA-ZāčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]{3,}/.test(line)) {
+          pendingName = line.replace(/^[|;:\-_*]+/, '').trim();
         }
       }
 
-      // Ja beigu summa netika atrasta stingrajā blokā, meklējam "summa" / "apmaksai" pa visu tekstu
-      if (detectedTotal === null) {
-        const totalFallback = raw.match(/(?:summa\s+apmaks|kop[aā]\s+apmaks|apmaksai|bankas\s+karte)[^\d]{0,18}(\d{1,5}[.,]\d{2})/i);
-        if (totalFallback) detectedTotal = toNumber(totalFallback[1]);
-      }
+      const itemsSum = items.reduce((s, it) => s + Number(it.price || 0), 0);
+      if (detectedTotal === null) detectedTotal = itemsSum;
 
-      const itemsSum = items.reduce((s, i) => s + i.price, 0);
-      const finalTotal = detectedTotal !== null ? detectedTotal : itemsSum;
-
-      // Ja preču summa nesakrīt ar beigu summu (pietrūkst rindu), pieliekam starpību kā atsevišķu rindu
-      if (detectedTotal !== null && items.length > 0 && detectedTotal - itemsSum > 0.05) {
+      // Ja preču summa ir mazāka par gala summu par > €0.05, pieliekam atlikuma rindu, lai kopsumma sakristu
+      if (detectedTotal > 0 && (detectedTotal - itemsSum) > 0.05) {
         const diff = Number((detectedTotal - itemsSum).toFixed(2));
-        items.push({ name: 'Neatpazītas preces (starpība līdz kopsummai)', price: diff, category: 'Pārtika' });
+        items.push({
+          name: 'Neatpazītas preces (čeka atlikums)',
+          price: diff,
+          category: 'Pārtika'
+        });
       }
 
-      return { store, items, detectedTotal: finalTotal, ocrPartial: detectedTotal !== null && Math.abs(detectedTotal - itemsSum) > 0.05 };
+      return { store, items, detectedTotal };
     }
 
-    function parseFromTextarea() {
+    // ==================== UPLOAD & SCAN FLOW ====================
+    async function handleImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      currentImageFile = file;
+
+      const preview = document.getElementById('preview-img');
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+      document.getElementById('dropzone-placeholder').style.display = 'none';
+
+      await runSmartAnalysis(file);
+    }
+
+    async function rerunOCR() {
+      if (!currentImageFile) return setOcrStatus('Vispirms nofotografē vai izvēlies čeku.', 'warn');
+      await runOCRWithTesseract(currentImageFile);
+    }
+
+    async function runSmartAnalysis(file) {
+      const manualStoreVal = (document.getElementById('manual-scan-store')?.value || '').trim();
+      showScanOverlay('Gemini AI analizē čeku...');
+      setOcrStatus('Gemini AI analizē attēlu...', 'ok');
+
+      try {
+        const data = await analyzeWithGeminiAI(file);
+        hideScanOverlay();
+        document.getElementById('form-store').value = manualStoreVal || data.store || 'Cits';
+        if (data.date) document.getElementById('form-date').value = data.date;
+        document.getElementById('form-total').value = Number(data.total || 0).toFixed(2);
+        renderFormItems((data.items || []).map(it => ({
+          name: it.name,
+          price: Number(it.price || 0).toFixed(2),
+          category: CATEGORIES.includes(it.category) ? it.category : guessCategory(it.name)
+        })));
+        setOcrStatus(`Gemini AI atpazina ${data.items?.length || 0} preces (€${Number(data.total || 0).toFixed(2)}).`, 'ok');
+        showToast('Čeks izanalizēts ar Gemini AI!');
+      } catch (err) {
+        // Automātiska atkāpšanās uz Tesseract OCR (piem. GitHub Pages vidē bez API atslēgas)
+        await runOCRWithTesseract(file);
+      }
+    }
+
+    async function runOCRWithTesseract(file) {
+      showScanOverlay('OCR nolasa čeka tekstu...');
+      setOcrStatus('OCR apstrādā attēlu...', 'ok');
+      try {
+        const processed = await preprocessImageForOCR(file);
+        const { data } = await Tesseract.recognize(processed, 'lav+eng', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              document.getElementById('scan-overlay-text').textContent = `OCR nolasa tekstu... ${Math.round((m.progress || 0) * 100)}%`;
+            }
+          }
+        });
+        hideScanOverlay();
+        const text = (data?.text || '').trim();
+        document.getElementById('raw-text').value = text;
+        if (!text) {
+          setOcrStatus('Teksts netika atpazīts. Nofotografē tuvāk.', 'warn');
+          return;
+        }
+        analyzeRawText();
+      } catch (e) {
+        hideScanOverlay();
+        setOcrStatus('OCR kļūda: ' + (e.message || e), 'err');
+      }
+    }
+
+    function analyzeRawText() {
       const raw = document.getElementById('raw-text').value.trim();
       if (!raw) return setOcrStatus('Teksta lauks ir tukšs.', 'warn');
       const parsed = parseReceiptText(raw);
-      document.getElementById('form-store').value = parsed.store;
-      document.getElementById('form-total').value = parsed.detectedTotal.toFixed(2);
-      document.getElementById('items-container').innerHTML = '';
+      const manualStoreVal = (document.getElementById('manual-scan-store')?.value || '').trim();
+      document.getElementById('form-store').value = manualStoreVal || parsed.store;
+      document.getElementById('form-total').value = Number(parsed.detectedTotal || 0).toFixed(2);
+      renderFormItems(parsed.items);
       if (parsed.items.length > 0) {
-        parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
-        if (parsed.ocrPartial) {
-          setOcrStatus(`OCR daļēji nolasīja čeku. Pievienots atlikums līdz ${formatEUR(parsed.detectedTotal)} — vari precizēt manuāli.`, 'warn');
-        } else {
-          setOcrStatus(`Atpazītas ${parsed.items.length} preces, kopsumma ${formatEUR(parsed.detectedTotal)}.`);
-        }
+        setOcrStatus(`Atpazītas ${parsed.items.length} rindas, kopsumma €${Number(parsed.detectedTotal || 0).toFixed(2)}.`, 'ok');
       } else {
-        addItemRow();
         setOcrStatus('Preču rindas netika atrastas, vari ievadīt manuāli.', 'warn');
       }
+    }
+
+    // ==================== FORM ITEMS ====================
+    function renderFormItems(items) {
+      const container = document.getElementById('form-items-container');
+      container.innerHTML = '';
+      if (!items || !items.length) {
+        addFormItemRow('', '', 'Pārtika');
+      } else {
+        items.forEach(it => addFormItemRow(it.name, Number(it.price || 0).toFixed(2), it.category));
+      }
+      updateFormSummary();
+    }
+
+    function addFormItemRow(name = '', price = '', category = 'Pārtika') {
+      const container = document.getElementById('form-items-container');
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${CAT_ICONS[c]} ${c}</option>`).join('');
+      row.innerHTML = `
+        <input class="input item-name" type="text" value="${String(name).replace(/"/g, '&quot;')}" placeholder="Preces nosaukums" />
+        <input class="input item-price" type="number" step="0.01" value="${price}" placeholder="€" oninput="updateFormSummary()" />
+        <div class="item-row-bottom">
+          <select class="select item-cat">${opts}</select>
+          <button class="btn btn-danger btn-sm" onclick="this.closest('.item-row').remove(); updateFormSummary();">✕</button>
+        </div>
+      `;
+      container.appendChild(row);
+      updateFormSummary();
+    }
+
+    function updateFormSummary() {
+      const rows = document.querySelectorAll('#form-items-container .item-row');
+      let sum = 0;
+      rows.forEach(r => {
+        const val = parseFloat(r.querySelector('.item-price').value);
+        if (!isNaN(val)) sum += val;
+      });
+      document.getElementById('items-count-badge').textContent = `${rows.length} ${rows.length === 1 ? 'rinda' : 'rindas'}`;
+      document.getElementById('form-sum-display').textContent = fmt(sum);
+    }
+
+    function resetScanForm() {
+      hideScanOverlay();
+      editingReceiptId = null;
+      currentImageFile = null;
+      document.getElementById('preview-img').style.display = 'none';
+      document.getElementById('dropzone-placeholder').style.display = 'block';
+      document.getElementById('raw-text').value = '';
+      document.getElementById('form-store').value = '';
+      const manualStore = document.getElementById('manual-scan-store');
+      if (manualStore) manualStore.value = '';
+      document.getElementById('form-total').value = '';
+      document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('ocr-status').textContent = '';
+      renderFormItems([]);
     }
 
     function saveReceipt() {
       const store = document.getElementById('form-store').value.trim() || 'Cits';
       const date = document.getElementById('form-date').value || new Date().toISOString().split('T')[0];
       const items = [];
-      document.querySelectorAll('#items-container .item-row').forEach(r => {
+      document.querySelectorAll('#form-items-container .item-row').forEach(r => {
         const name = r.querySelector('.item-name').value.trim();
-        const price = toNumber(r.querySelector('.item-price').value);
+        const price = parseFloat(r.querySelector('.item-price').value);
         const category = r.querySelector('.item-cat').value;
-        if (name && price > 0) items.push({ name, price, category });
+        if (!isNaN(price) && price > 0) {
+          items.push({ name: name || category, price: Number(price.toFixed(2)), category });
+        }
       });
-      const fallback = toNumber(document.getElementById('form-total').value);
-      const total = items.length > 0 ? items.reduce((s, i) => s + i.price, 0) : fallback;
-      if (total <= 0) return showToast(t('needAmount'), 'warn');
-      if (items.length === 0) items.push({ name: 'Čeka pirkums', price: total, category: 'Pārtika' });
+
+      const fallbackTotal = parseFloat(document.getElementById('form-total').value);
+      if (!items.length && !isNaN(fallbackTotal) && fallbackTotal > 0) {
+        items.push({ name: 'Čeka pirkums', price: Number(fallbackTotal.toFixed(2)), category: 'Pārtika' });
+      }
+      if (!items.length) return showToast('Pievieno vismaz vienu preci ar summu!');
 
       if (editingReceiptId) {
-        const idx = receipts.findIndex(r => r.id === editingReceiptId);
-        if (idx !== -1) {
-          receipts[idx] = { ...receipts[idx], store, date, total, items };
-        }
-        editingReceiptId = null;
+        const idx = receipts.findIndex(x => x.id === editingReceiptId);
+        if (idx !== -1) receipts[idx] = { id: editingReceiptId, store, date, items };
+        showToast(`Čeks (${store}) atjaunināts!`);
       } else {
-        receipts.unshift({ id: 'r' + Date.now(), store, date, method: 'Karte', total, items });
+        receipts.unshift({ id: 'r_' + Date.now(), store, date, items });
+        showToast(`Čeks (${store}) saglabāts!`);
       }
-      saveData();
+      persist();
       resetScanForm();
-      showToast(t('savedToast'));
       switchTab('dashboard');
     }
 
-    function setPeriod(p) {
-      currentPeriod = p;
-      document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.period === p));
-      document.getElementById('custom-date-row').classList.toggle('hidden', p !== 'custom');
+    // ==================== QUICK CASH ====================
+    function openCashModal() {
+      const sel = document.getElementById('cash-category');
+      sel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
+      document.getElementById('cash-desc').value = '';
+      document.getElementById('cash-amount').value = '';
+      document.getElementById('cash-modal').classList.add('open');
+    }
+    function closeCashModal() { document.getElementById('cash-modal').classList.remove('open'); }
+    function saveCashEntry() {
+      const desc = document.getElementById('cash-desc').value.trim() || 'Skaidra nauda';
+      const amount = parseFloat(document.getElementById('cash-amount').value);
+      const category = document.getElementById('cash-category').value;
+      if (isNaN(amount) || amount <= 0) return showToast('Ievadi derīgu summu!');
+      receipts.unshift({
+        id: 'c_' + Date.now(),
+        store: 'Skaidra nauda',
+        date: new Date().toISOString().split('T')[0],
+        items: [{ name: desc, price: Number(amount.toFixed(2)), category }]
+      });
+      persist();
+      closeCashModal();
+      showToast(`Pievienots: ${desc} (${fmt(amount)})`);
       renderDashboard();
     }
 
+    // ==================== DASHBOARD ====================
     function getFilteredReceipts() {
+      if (currentPeriod === 'all') return receipts;
       const now = new Date();
       return receipts.filter(r => {
-        if (currentPeriod === 'all') return true;
-        const d = new Date(r.date + 'T00:00:00');
-        if (currentPeriod === '1m') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-        if (currentPeriod === '3m') { const c = new Date(now); c.setMonth(c.getMonth() - 3); return d >= c; }
-        if (currentPeriod === '6m') { const c = new Date(now); c.setMonth(c.getMonth() - 6); return d >= c; }
-        if (currentPeriod === '12m') { const c = new Date(now); c.setFullYear(c.getFullYear() - 1); return d >= c; }
-        if (currentPeriod === 'custom') {
-          const from = document.getElementById('period-from').value;
-          const to = document.getElementById('period-to').value;
-          if (from && r.date < from) return false;
-          if (to && r.date > to) return false;
-          return true;
+        const d = new Date(r.date);
+        if (currentPeriod === 'month') {
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }
+        if (currentPeriod === 'week') {
+          return (now - d) / (1000 * 60 * 60 * 24) <= 7;
         }
         return true;
       });
@@ -1100,160 +1085,182 @@ ${CATEGORIES.join(', ')}
 
     function renderDashboard() {
       const list = getFilteredReceipts();
-      let total = 0, rimiSum = 0, maxSum = 0;
-      const catSums = {}, storeSums = {};
-      CATEGORIES.forEach(c => catSums[c] = 0);
+      let total = 0;
+      const catTotals = {};
+      const storeTotals = {};
+      CATEGORIES.forEach(c => catTotals[c] = 0);
 
       list.forEach(r => {
-        const rt = Number(r.total || 0);
+        const rt = getReceiptTotal(r);
         total += rt;
-        storeSums[r.store] = (storeSums[r.store] || 0) + rt;
-        if (r.store.toLowerCase().includes('rimi')) rimiSum += rt;
-        if (r.store.toLowerCase().includes('maxima')) maxSum += rt;
-        (r.items || []).forEach(i => { catSums[i.category] = (catSums[i.category] || 0) + Number(i.price || 0); });
+        if (!storeTotals[r.store]) storeTotals[r.store] = { store: r.store, total: 0, count: 0 };
+        storeTotals[r.store].total += rt;
+        storeTotals[r.store].count += 1;
+        (r.items || []).forEach(it => {
+          const cat = CATEGORIES.includes(it.category) ? it.category : 'Pārtika';
+          catTotals[cat] = (catTotals[cat] || 0) + Number(it.price || 0);
+        });
       });
 
-      document.getElementById('kpi-total').textContent = formatEUR(total);
+      document.getElementById('kpi-total').textContent = fmt(total);
       document.getElementById('kpi-count').textContent = list.length;
-      document.getElementById('kpi-avg').textContent = formatEUR(list.length ? total / list.length : 0);
+      document.getElementById('kpi-avg').textContent = fmt(list.length ? total / list.length : 0);
 
       let topCat = '—', topVal = 0;
-      CATEGORIES.forEach(c => { if (catSums[c] > topVal) { topVal = catSums[c]; topCat = c; } });
+      CATEGORIES.forEach(c => { if (catTotals[c] > topVal) { topVal = catTotals[c]; topCat = `${CAT_ICONS[c]} ${c}`; } });
       document.getElementById('kpi-top').textContent = topVal > 0 ? topCat : '—';
 
-      const rm = rimiSum + maxSum;
-      const rPct = rm > 0 ? Math.round((rimiSum / rm) * 100) : 50;
-      document.getElementById('duel-rimi').style.width = `${rPct}%`;
-      document.getElementById('duel-maxima').style.width = `${100 - rPct}%`;
-      document.getElementById('duel-text').textContent = `${formatEUR(rimiSum)} vs ${formatEUR(maxSum)}`;
-
-      document.getElementById('cat-breakdown').innerHTML = CATEGORIES.map(c => {
-        const val = catSums[c] || 0;
+      document.getElementById('categories-grid').innerHTML = CATEGORIES.map(c => {
+        const val = catTotals[c] || 0;
         const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+        const col = CAT_COLORS[c];
         return `
-          <div style="margin-bottom:10px;">
-            <div class="row-between" style="font-size:12px;font-weight:700;">
-              <span>${c}</span>
-              <span>${formatEUR(val)} (${pct}%)</span>
+          <div class="cat-card">
+            <div class="row-between">
+              <span style="font-size:18px;">${CAT_ICONS[c]}</span>
+              <span style="font-size:11px;font-weight:700;color:var(--muted);">${pct}%</span>
             </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width:${pct}%;background:${CAT_COLORS[c]};"></div>
-            </div>
+            <div style="font-size:12px;font-weight:700;margin-top:6px;">${c}</div>
+            <div style="font-size:16px;font-weight:800;margin-top:2px;">${fmt(val)}</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
           </div>`;
       }).join('');
 
-      const storesSorted = Object.entries(storeSums).sort((a, b) => b[1] - a[1]);
-      document.getElementById('store-breakdown').innerHTML = storesSorted.length
-        ? storesSorted.map(([s, v]) => `
-            <div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
-              <strong>${s}</strong><span>${formatEUR(v)}</span>
-            </div>`).join('')
-        : `<div style="font-size:12px;color:var(--muted);">${t('noReceipts')}</div>`;
+      const sortedStores = Object.values(storeTotals).sort((a, b) => b.total - a.total);
+      const storesEl = document.getElementById('stores-breakdown');
+      if (!sortedStores.length) {
+        storesEl.innerHTML = `<div style="font-size:13px;color:var(--muted);">Vēl nav saglabātu čeku.</div>`;
+      } else {
+        storesEl.innerHTML = sortedStores.map(s => {
+          const pct = total > 0 ? Math.round((s.total / total) * 100) : 0;
+          return `
+            <div class="store-item">
+              <div>
+                <div style="font-size:14px;font-weight:800;">${s.store}</div>
+                <div style="font-size:11px;color:var(--muted);">${s.count} ${s.count === 1 ? 'čeks' : 'čeki'} • ${pct}%</div>
+              </div>
+              <div style="font-size:15px;font-weight:800;color:#34D399;">${fmt(s.total)}</div>
+            </div>`;
+        }).join('');
+      }
     }
 
+    // ==================== HISTORY (WITH EDIT & DELETE) ====================
     function renderHistory() {
-      const box = document.getElementById('history-list');
-      if (!receipts.length) {
-        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">${t('noReceipts')}</div>`;
+      const catSel = document.getElementById('history-cat-filter');
+      if (!catSel.options.length) {
+        catSel.innerHTML = `<option value="all">Visas sadaļas</option>` + CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
+      }
+      const q = (document.getElementById('history-search').value || '').toLowerCase();
+      const cf = catSel.value || 'all';
+
+      const filtered = receipts.filter(r => {
+        const matchQ = !q || r.store.toLowerCase().includes(q) || (r.items || []).some(i => i.name.toLowerCase().includes(q));
+        const matchC = cf === 'all' || (r.items || []).some(i => i.category === cf);
+        return matchQ && matchC;
+      });
+
+      document.getElementById('history-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'čeks' : 'čeki'}`;
+      const listEl = document.getElementById('history-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px;font-size:13px;">Nav atrasts neviens čeks.</div>`;
         return;
       }
-      box.innerHTML = receipts.map(r => {
-        const methodBadge = r.method === 'Skaidra nauda'
-          ? `<span class="badge badge-cash">💵 ${r.method}</span>`
-          : `<span class="badge badge-card">💳 ${r.method || 'Karte'}</span>`;
-        const itemsHtml = (r.items || []).map(i => `
-          <div class="row-between" style="font-size:12px;color:#CBD5E1;margin-top:4px;">
-            <span>${i.name} <span style="color:${CAT_COLORS[i.category] || '#94A3B8'};">(${i.category})</span></span>
-            <span>${formatEUR(i.price)}</span>
-          </div>`).join('');
-        return `
-          <div class="receipt-item-card">
-            <div class="row-between">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <strong>${r.store}</strong> ${methodBadge}
-                <span style="font-size:11px;color:var(--muted);">${r.date}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <strong style="color:#34D399;">${formatEUR(r.total)}</strong>
-                <button class="btn btn-secondary btn-sm" onclick="editReceipt('${r.id}')">✏️ Labot</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteReceipt('${r.id}')">${t('deleteBtn')}</button>
-              </div>
+
+      listEl.innerHTML = filtered.map(r => `
+        <div class="receipt-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;">${r.store}</div>
+              <div style="font-size:11px;color:var(--muted);">${r.date} • ${r.items.length} preces</div>
             </div>
-            <div style="margin-top:6px;">${itemsHtml}</div>
-          </div>`;
-      }).join('');
+            <div style="font-size:18px;font-weight:900;color:#34D399;">${fmt(getReceiptTotal(r))}</div>
+          </div>
+          <div style="font-size:12px;color:#CBD5E1;margin-bottom:10px;">
+            ${r.items.slice(0, 4).map(i => `${CAT_ICONS[i.category] || '•'} ${i.name} (${fmt(i.price)})`).join(' · ')}
+            ${r.items.length > 4 ? ` ... (+${r.items.length - 4})` : ''}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="editReceipt('${r.id}')">✏️ Labot</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteReceipt('${r.id}')">🗑️ Dzēst</button>
+          </div>
+        </div>`).join('');
     }
 
     function editReceipt(id) {
       const r = receipts.find(x => x.id === id);
       if (!r) return;
       editingReceiptId = r.id;
-      document.getElementById('form-store').value = r.store || '';
-      document.getElementById('form-date').value = r.date || new Date().toISOString().split('T')[0];
-      document.getElementById('form-total').value = Number(r.total || 0).toFixed(2);
-      document.getElementById('items-container').innerHTML = '';
-      (r.items || []).forEach(i => addItemRow(i.name, Number(i.price || 0).toFixed(2), i.category));
-      updateLiveTotal();
-      setOcrStatus(`Labo čeku: ${r.store} (${r.date}). Pēc izmaiņām spied "Saglabāt čeku".`, 'warn');
+      document.getElementById('form-store').value = r.store;
+      const manualStore = document.getElementById('manual-scan-store');
+      if (manualStore) manualStore.value = r.store;
+      document.getElementById('form-date').value = r.date;
+      document.getElementById('form-total').value = getReceiptTotal(r).toFixed(2);
+      renderFormItems(r.items);
       switchTab('scan');
-      document.getElementById('items-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Labo čeku un spied "Saglabāt čeku"!');
     }
 
     function deleteReceipt(id) {
-      receipts = receipts.filter(r => r.id !== id);
-      saveData();
-      showToast(t('deletedToast'), 'warn');
+      receipts = receipts.filter(x => x.id !== id);
+      persist();
       renderHistory();
       renderDashboard();
-      renderBudgets();
+      showToast('Čeks izdzēsts.');
     }
 
-    function clearAllData() {
-      if (!confirm(t('clearConfirm'))) return;
-      receipts = [];
-      saveData();
-      renderHistory();
-      renderDashboard();
-      renderBudgets();
-    }
-
+    // ==================== BUDGETS ====================
     function renderBudgets() {
-      const catSums = {};
-      CATEGORIES.forEach(c => catSums[c] = 0);
-      receipts.forEach(r => (r.items || []).forEach(i => { catSums[i.category] = (catSums[i.category] || 0) + Number(i.price || 0); }));
+      const now = new Date();
+      const catTotals = {};
+      CATEGORIES.forEach(c => catTotals[c] = 0);
+
+      receipts.forEach(r => {
+        const d = new Date(r.date);
+        if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
+          (r.items || []).forEach(it => {
+            const c = CATEGORIES.includes(it.category) ? it.category : 'Pārtika';
+            catTotals[c] = (catTotals[c] || 0) + Number(it.price || 0);
+          });
+        }
+      });
 
       document.getElementById('budgets-list').innerHTML = CATEGORIES.map(c => {
-        const spent = catSums[c] || 0;
+        const spent = catTotals[c] || 0;
         const limit = Number(budgets[c] || 100);
-        const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
-        const barColor = spent > limit ? '#F43F5E' : (pct >= 80 ? '#F59E0B' : CAT_COLORS[c]);
+        const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+        const col = pct >= 100 ? '#F43F5E' : (pct >= 80 ? '#F59E0B' : '#10B981');
         return `
-          <div class="card">
+          <div style="background:var(--card-2);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:9px;">
             <div class="row-between" style="margin-bottom:6px;">
-              <strong>${c}</strong>
-              <span style="font-size:12px;">${formatEUR(spent)} / €<input type="number" min="1" step="5" value="${limit}" onchange="updateBudget('${c}', this.value)" style="width:70px;padding:3px 6px;display:inline-block;background:#0B1120;border:1px solid #334155;border-radius:8px;color:#fff;font-size:12px;" /></span>
+              <div style="font-size:14px;font-weight:800;">${CAT_ICONS[c]} ${c}</div>
+              <div style="font-size:12px;font-weight:800;color:${col};">${fmt(spent)} / €${limit} (${pct}%)</div>
             </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width:${pct}%;background:${barColor};"></div>
+            <div class="bar-bg" style="margin-bottom:8px;"><div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
+            <div class="row-between">
+              <span style="font-size:11px;color:var(--muted);">Mēneša limits (€)</span>
+              <input class="input" type="number" min="1" step="5" value="${limit}" style="width:100px;padding:6px 8px;font-size:13px;" onchange="updateBudget('${c}', this.value)" />
             </div>
           </div>`;
       }).join('');
     }
 
     function updateBudget(cat, val) {
-      const n = toNumber(val);
-      if (n > 0) { budgets[cat] = n; saveData(); renderBudgets(); }
+      const n = parseFloat(val);
+      if (isNaN(n) || n <= 0) return;
+      budgets[cat] = n;
+      persist();
+      renderBudgets();
+      showToast(`Limits sadaļai "${cat}" atjaunināts!`);
     }
 
+    // ==================== INIT ====================
     window.addEventListener('DOMContentLoaded', () => {
-      loadData();
-      initLangSelectors();
-      populateQuickCat();
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('form-date').value = today;
-      document.getElementById('quick-date').value = today;
-      addItemRow();
-      setLanguage(currentLang);
+      loadState();
+      initLanguageSelector();
+      document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
+      renderFormItems([]);
+      renderDashboard();
     });
   </script>
 </body>
