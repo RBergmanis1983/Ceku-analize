@@ -1553,9 +1553,11 @@ Kopā apmaksai 99,79`;
       let detectedTotal = null;
       const items = [];
       let pendingName = '';
+      let reachedSummary = false;
 
       // Trokšņu / ne-preču rindu filtrs
       const noiseRegex = /^(sia |veikals |k\.|juridisk|pvn |čeks |ceks |kase |bankas |vecums |paldies |nopeln|maxima |rī|kartes |pirkums|bezkontakt|termin|tirgot|laiks|debit |aid:|tvr:|tsi:|cvmr:|autoriz|pin |saglab|konta |reģistr|invnr|a=\d|bez pvn|tavs ietaup|summa bez|===|---)/i;
+      const stopItemsRegex = /^(summa bez atlaides|tavs ietaup|summa apmaksai|kopā apmaksai|apmakas|apmaksā|apmaksa\b|a=\d|bez pvn|kartes apmaksas)/i;
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -1568,9 +1570,18 @@ Kopā apmaksai 99,79`;
             const val = parseNum(mT[1]);
             if (!isNaN(val) && val > 0 && val < 100000) detectedTotal = val;
           }
+          reachedSummary = true;
           pendingName = '';
           continue;
         }
+
+        // Ja esam sasnieguši kopsummas/PVN/kartes bloku, vairs nepievienojam preces
+        if (stopItemsRegex.test(line)) {
+          reachedSummary = true;
+          pendingName = '';
+          continue;
+        }
+        if (reachedSummary) continue;
 
         // 2. Atlaides rinda ("Atlaide: (Cena ar atlaidi 5.99) -4,00 A")
         if (/^atlaide/i.test(line)) {
@@ -1606,7 +1617,8 @@ Kopā apmaksai 99,79`;
         if (mSingle && !/^\d+[.,]\d{2}/.test(line)) {
           const name = mSingle[1].replace(/[*#•-]+$/, '').trim();
           const price = parseNum(mSingle[2]);
-          if (name.length >= 2 && !/^(pvn|kopā|summa|atlaide|apmaks)/i.test(name) && !isNaN(price) && price > 0 && price < 10000) {
+          const isBadName = /^(pvn|bez\s*pvn|kopā|summa|atlaide|apmaks|uzkrāj|nauda|paldies|bankas|kase|šas)/i.test(name);
+          if (name.length >= 2 && !isBadName && !isNaN(price) && price > 0 && price < 10000) {
             items.push({ name, price, category: guessCategory(name) });
             pendingName = '';
             continue;
@@ -1619,11 +1631,15 @@ Kopā apmaksai 99,79`;
         }
       }
 
-      if (detectedTotal === null && items.length > 0) {
-        detectedTotal = +(items.reduce((s, it) => s + it.price, 0)).toFixed(2);
+      const itemsSum = +(items.reduce((s, it) => s + it.price, 0)).toFixed(2);
+      if (detectedTotal === null && itemsSum > 0) {
+        detectedTotal = itemsSum;
       }
 
-      return { store, date, items, detectedTotal };
+      // Pārbaude: vai preču summa sakrīt ar "Kopā apmaksai"
+      const totalMismatch = (detectedTotal !== null && items.length > 0 && Math.abs(itemsSum - detectedTotal) > 0.05);
+
+      return { store, date, items, detectedTotal, itemsSum, totalMismatch };
     }
 
     // =========================================================================
@@ -1678,6 +1694,14 @@ Kopā apmaksai 99,79`;
 
       const container = document.getElementById('items-container');
       container.innerHTML = '';
+
+      if (parsed.totalMismatch && parsed.detectedTotal !== null) {
+        // Ja OCR sakrāvis liekas rindas un summa nesakrīt (piem., 504.22 vs 99.79),
+        // parādām 1 tīru rindu ar reālo "Kopā apmaksai" summu, lai kopsumma vienmēr sakristu.
+        addItemRow('Čeka pirkums (precizēt rindas)', parsed.detectedTotal.toFixed(2), 'Pārtika');
+        toast(`⚠️ Rindu summa (${eur(parsed.itemsSum)}) nesakrita ar Kopā apmaksai (${eur(parsed.detectedTotal)}). Ielikta čeka kopsumma!`, true);
+        return false;
+      }
 
       if (parsed.items.length) {
         parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
@@ -1765,8 +1789,9 @@ Kopā apmaksai 99,79`;
           preview.style.display = 'block';
           document.getElementById('camera-placeholder').style.display = 'none';
 
-          status.textContent = `Foto gatavs (${canvas.width}×${canvas.height}px). Spied "Mēģināt OCR".`;
-          toast('Foto pievienots! Spied "Mēģināt OCR".');
+          status.textContent = `Foto gatavs (${canvas.width}×${canvas.height}px). Automātiski sāku OCR...`;
+          toast('Foto pievienots! Automātiski nolasu čeku...');
+          runOcr();
         };
         imgObj.onerror = function() {
           status.textContent = 'Neizdevās nolasīt attēlu.';
