@@ -1559,11 +1559,28 @@ Kopā apmaksai 99,79`;
       const noiseRegex = /^(sia |veikals |k\.|juridisk|pvn |čeks |ceks |kase |bankas |vecums |paldies |nopeln|maxima |rī|kartes |pirkums|bezkontakt|termin|tirgot|laiks|debit |aid:|tvr:|tsi:|cvmr:|autoriz|pin |saglab|konta |reģistr|invnr|a=\d|bez pvn|tavs ietaup|summa bez|===|---)/i;
       const stopItemsRegex = /^(summa bez atlaides|tavs ietaup|summa apmaksai|kopā apmaksai|apmakas|apmaksā|apmaksa\b|a=\d|bez pvn|kartes apmaksas)/i;
 
+      // 0. Vispirms mēģinām atrast "Kopā apmaksai" / "Bankas karte" / "EUR" kopsummu visā tekstā
+      const totalPatterns = [
+        /(?:kop[aā]|summa)\s*(?:apmaksai|apm\.?)?\D{0,15}(\d{1,5}[.,]\d{2})/i,
+        /bankas\s*karte\D{0,25}(\d{1,5}[.,]\d{2})/i,
+        /(\d{1,5}[.,]\d{2})\s*EUR\b/i
+      ];
+      for (const pat of totalPatterns) {
+        const mAll = (text || '').match(pat);
+        if (mAll) {
+          const v = parseNum(mAll[1]);
+          if (!isNaN(v) && v > 0 && v < 100000) {
+            detectedTotal = v;
+            break;
+          }
+        }
+      }
+
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
 
         // 1. Kopsummas rinda ("Kopā apmaksai", "SUMMA apmaksai", "SUMMA 99,79 EUR")
-        const isTotalLine = /kopā apmaksai|summa apmaksai|^summa\s+\d|^kopā\s+\d|grand total/i.test(line) && !/bez atlaid|pvn|vat/i.test(line);
+        const isTotalLine = /kop[aā]\s*apmaks|summa\s*apmaks|^summa\s+\d|^kop[aā]\s+\d|grand total/i.test(line) && !/bez atlaid|pvn|vat/i.test(line);
         if (isTotalLine) {
           const mT = line.match(/(\d[\d\s]*[.,]\d{2})/);
           if (mT) {
@@ -1776,13 +1793,16 @@ Kopā apmaksai 99,79`;
       reader.onload = function(e) {
         const imgObj = new Image();
         imgObj.onload = function() {
-          const maxW = 1400;
+          const maxW = 1800;
           const scale = Math.min(1, maxW / (imgObj.width || maxW));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round((imgObj.width || maxW) * scale));
           canvas.height = Math.max(1, Math.round((imgObj.height || maxW) * scale));
-          canvas.getContext('2d').drawImage(imgObj, 0, 0, canvas.width, canvas.height);
-          lastPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          const ctx = canvas.getContext('2d');
+          // Pelēktoņi + augstāks kontrasts labākai Tesseract OCR kvalitātei
+          ctx.filter = 'grayscale(100%) contrast(165%) brightness(105%)';
+          ctx.drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+          lastPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.92);
 
           const preview = document.getElementById('photo-preview');
           preview.src = lastPhotoDataUrl;
