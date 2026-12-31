@@ -985,13 +985,40 @@ ${CATEGORIES.join(', ')}
         const effectiveMatch = priceMatch || (qtyLineRegex.test(line) ? anyPriceMatch : null);
         if (effectiveMatch) {
           const price = toNumber(effectiveMatch[1]);
-          const isQtyLine = qtyLineRegex.test(line) || /gab\.?/i.test(line);
-          let name = isQtyLine ? (pendingName || line.slice(0, effectiveMatch.index).trim()) : (line.slice(0, effectiveMatch.index).trim() || pendingName);
+          const isQtyLine = qtyLineRegex.test(line) || /gab\.?|pud\.?|kg\b/i.test(line);
+          let name = isQtyLine
+            ? (pendingName || line.slice(0, effectiveMatch.index).trim())
+            : (line.slice(0, effectiveMatch.index).trim() || pendingName);
           pendingName = '';
-          if (name && name.length >= 2 && price > 0 && price < 500) {
-            // Vienmēr pievienojam katru preci kā atsevišķu rindu (nesaskaitot kopā pa kategorijām)
+          // Primāri veidojam preces rindu pēc summas — pat ja nosaukums no OCR ir nekvalitatīvs
+          if ((!name || name.length < 2) && price > 0) {
+            name = 'Prece (no čeka)';
+          }
+          if (price > 0 && price < 500) {
             items.push({ name, price, category: guessCategory(name, store) });
           }
+        } else if (line.length >= 3 && !/^\d+$/.test(line) && !qtyLineRegex.test(line) && /[a-zāčēģīķļņšūž]{2,}/i.test(line)) {
+          pendingName = line.replace(/^[|•*\s]+/, '').trim();
+        }
+      }
+
+      // Ja beigu summa netika atrasta stingrajā blokā, meklējam "summa" / "apmaksai" pa visu tekstu
+      if (detectedTotal === null) {
+        const totalFallback = raw.match(/(?:summa\s+apmaks|kop[aā]\s+apmaks|apmaksai|bankas\s+karte)[^\d]{0,18}(\d{1,5}[.,]\d{2})/i);
+        if (totalFallback) detectedTotal = toNumber(totalFallback[1]);
+      }
+
+      const itemsSum = items.reduce((s, i) => s + i.price, 0);
+      const finalTotal = detectedTotal !== null ? detectedTotal : itemsSum;
+
+      // Ja preču summa nesakrīt ar beigu summu (pietrūkst rindu), pieliekam starpību kā atsevišķu rindu
+      if (detectedTotal !== null && items.length > 0 && detectedTotal - itemsSum > 0.05) {
+        const diff = Number((detectedTotal - itemsSum).toFixed(2));
+        items.push({ name: 'Neatpazītas preces (starpība līdz kopsummai)', price: diff, category: 'Pārtika' });
+      }
+
+      return { store, items, detectedTotal: finalTotal, ocrPartial: detectedTotal !== null && Math.abs(detectedTotal - itemsSum) > 0.05 };
+    }
         } else if (line.length >= 4 && !/^\d+$/.test(line) && !qtyLineRegex.test(line) && /[a-zāčēģīķļņšūž]{3,}/i.test(line)) {
           pendingName = line.replace(/^[|•*\s]+/, '').trim();
         }
