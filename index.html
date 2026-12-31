@@ -275,8 +275,17 @@
       <div class="grid-2">
         <!-- Left: Image + Raw OCR -->
         <div class="card">
-          <label class="upload-box" for="receipt-input">
-            <input id="receipt-input" type="file" accept="image/*" hidden onchange="handleImageUpload(event)" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <label class="btn btn-primary btn-block" for="camera-input" style="cursor:pointer;">
+              <input id="camera-input" type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event)" />
+              📷 <span>Nofotografēt</span>
+            </label>
+            <label class="btn btn-secondary btn-block" for="receipt-input" style="cursor:pointer;">
+              <input id="receipt-input" type="file" accept="image/*" hidden onchange="handleImageUpload(event)" />
+              🖼️ <span>Izvēlēties</span>
+            </label>
+          </div>
+          <label class="upload-box" for="camera-input">
             <div style="font-size:28px;">📸</div>
             <div style="font-size:14px;font-weight:700;" data-i18n="uploadTitle">Fotografēt vai izvēlēties čeka attēlu</div>
             <div style="font-size:12px;color:var(--muted);" data-i18n="uploadSub">AI analizēs uzreiz automātiski</div>
