@@ -1552,6 +1552,14 @@ Kopā apmaksai 99,79`;
 
       // 0. Vispirms meklējam "Kopā apmaksai" / "SUMMA apmaksai" / "Bankas karte" / "EUR",
       // bet NOTEIKTI ignorējam "SUMMA bez atlaides"!
+      let detectedTotal = null;
+      const items = [];
+      let pendingName = '';
+      let reachedSummary = false;
+
+      const stopItemsRegex = /^(summa\s*bez\s*atlaid|tavs\s*ietaup|summa\s*apmaks|kop[aā]\s*apmaks|apmaks\s*\(|a=\d|bez\s*pvn|pvn\s*\d|paldies\s*karte|bankas\s*karte|maxima\s*nauda|kartes\s*apmaks)/i;
+      const noiseRegex = /^(sia |sir |veikals |k\.|juridisk|pvn |čeks |ceks |kase |ar\s*kase|bankas |vecums |paldies |nopeln|maxima |rī|kartes |pirkums|bezkontakt|termin|tirgot|laiks|debit |aid:|tvr:|tsi:|cvmr:|autoriz|pin |saglab|konta |reģistr|invnr|a=21|bez pvn|tavs ietaup|summa bez|===|---)/i;
+
       const totalPatterns = [
         /(?:kop[aā]|summa)\s*apmaks\w*\D{0,12}(\d{1,5}[.,]\d{2})/i,
         /bankas\s*karte\D{0,25}(\d{1,5}[.,]\d{2})/i,
