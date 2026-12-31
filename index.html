@@ -949,6 +949,7 @@ ${CATEGORIES.join(', ')}
       for (const line of lines) {
         // Meklējam cenu arī tad, ja OCR rindas beigās pielicis liekus simbolus (piem. "21,99 A", "9.99 EEE He")
         const priceMatch = line.match(/(-?\d{1,4}[.,]\d{2})\s*(?:[A-Za-z€"'|—-]{0,12})\s*$/);
+        const anyPriceMatch = line.match(/(\d{1,4}[.,]\d{2})/);
         if (stopItemsRegex.test(line)) {
           if (priceMatch && !/bez\s+atlaid/i.test(line)) {
             const p = toNumber(priceMatch[1]);
@@ -981,12 +982,14 @@ ${CATEGORIES.join(', ')}
           continue;
         }
 
-        if (priceMatch) {
-          const price = toNumber(priceMatch[1]);
+        const effectiveMatch = priceMatch || (qtyLineRegex.test(line) ? anyPriceMatch : null);
+        if (effectiveMatch) {
+          const price = toNumber(effectiveMatch[1]);
           const isQtyLine = qtyLineRegex.test(line) || /gab\.?/i.test(line);
-          let name = isQtyLine ? pendingName : (line.slice(0, priceMatch.index).trim() || pendingName);
+          let name = isQtyLine ? (pendingName || line.slice(0, effectiveMatch.index).trim()) : (line.slice(0, effectiveMatch.index).trim() || pendingName);
           pendingName = '';
           if (name && name.length >= 2 && price > 0 && price < 500) {
+            // Vienmēr pievienojam katru preci kā atsevišķu rindu (nesaskaitot kopā pa kategorijām)
             items.push({ name, price, category: guessCategory(name, store) });
           }
         } else if (line.length >= 4 && !/^\d+$/.test(line) && !qtyLineRegex.test(line) && /[a-zāčēģīķļņšūž]{3,}/i.test(line)) {
