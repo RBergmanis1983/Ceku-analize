@@ -1019,22 +1019,6 @@ ${CATEGORIES.join(', ')}
 
       return { store, items, detectedTotal: finalTotal, ocrPartial: detectedTotal !== null && Math.abs(detectedTotal - itemsSum) > 0.05 };
     }
-        } else if (line.length >= 4 && !/^\d+$/.test(line) && !qtyLineRegex.test(line) && /[a-zāčēģīķļņšūž]{3,}/i.test(line)) {
-          pendingName = line.replace(/^[|•*\s]+/, '').trim();
-        }
-      }
-
-      const itemsSum = items.reduce((s, i) => s + i.price, 0);
-      const finalTotal = detectedTotal !== null ? detectedTotal : itemsSum;
-
-      // Ja OCR nenolasīja visas rindas, pievienojam atlikumu, lai kopsumma sakristu ar čeku
-      if (detectedTotal !== null && items.length > 0 && detectedTotal - itemsSum > 0.50) {
-        const diff = Number((detectedTotal - itemsSum).toFixed(2));
-        items.push({ name: 'Neatpazītas preces (čeka atlikums)', price: diff, category: 'Pārtika' });
-      }
-
-      return { store, items, detectedTotal: finalTotal, ocrPartial: detectedTotal !== null && detectedTotal - itemsSum > 0.50 };
-    }
 
     function parseFromTextarea() {
       const raw = document.getElementById('raw-text').value.trim();
