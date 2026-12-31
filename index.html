@@ -982,7 +982,8 @@ ${CATEGORIES.join(', ')}
           continue;
         }
 
-        const effectiveMatch = priceMatch || (qtyLineRegex.test(line) ? anyPriceMatch : null);
+        // Meklējam cenu arī rindas vidū, lai nepazaudētu nevienu preci un katru izdalītu atsevišķi
+        const effectiveMatch = priceMatch || anyPriceMatch;
         if (effectiveMatch) {
           const price = toNumber(effectiveMatch[1]);
           const isQtyLine = qtyLineRegex.test(line) || /gab\.?|pud\.?|kg\b/i.test(line);
@@ -990,9 +991,9 @@ ${CATEGORIES.join(', ')}
             ? (pendingName || line.slice(0, effectiveMatch.index).trim())
             : (line.slice(0, effectiveMatch.index).trim() || pendingName);
           pendingName = '';
-          // Primāri veidojam preces rindu pēc summas — pat ja nosaukums no OCR ir nekvalitatīvs
+          // Primāri veidojam atsevišķu preces rindu katrai atrastajai summai
           if ((!name || name.length < 2) && price > 0) {
-            name = 'Prece (no čeka)';
+            name = `Prece #${items.length + 1}`;
           }
           if (price > 0 && price < 500) {
             items.push({ name, price, category: guessCategory(name, store) });
