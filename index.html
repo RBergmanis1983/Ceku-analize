@@ -889,8 +889,8 @@ ${CATEGORIES.join(', ')}
       let pendingName = '';
       let reachedSummary = false;
 
-      const stopItemsRegex = /summa\s+bez\s+atlaid|summa\s+apmaks|kop[aā]\s+apmaks|tavs\s+ietaup|a?\s*ankas\s*karte|bankas\s+karte|toapksa|apmaks[aā]|paldies\s+karte|pvn\s*\d+%/i;
-      const noiseRegex = /bez\s+pvn|pvn|kop[aā]|maxima\s+nauda|uzkr[aā]j|vecums\s+noteikts/i;
+      const stopItemsRegex = /summa\s+bez\s+atlaid|summa\s+apmaks|kop[aā]\s+apmaks|tavs\s+ietaup|taus\s+tetaup|ietaup[iī]j|tetaup|a?\s*ankas\s*karte|bankas\s+karte|toapksa|apmaks[aā]|paldies\s+karte|pvn\s*\d+%/i;
+      const noiseRegex = /bez\s+pvn|pvn|kop[aā]|maxima\s+nauda|uzkr[aā]j|vecums\s+noteikts|gn\s*ill|n[i1]n[o0]py|ietaup|tetaup/i;
       const discountPriceRegex = /(?:atlaid[ei]|cena\s+(?:ar|or)\s+atlaid[ei])\D{0,10}(\d{1,4}[.,]\d{2})/i;
       const discountMinusRegex = /-\s*(\d{1,4}[.,]\d{2})/;
 
