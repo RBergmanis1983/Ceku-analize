@@ -140,12 +140,37 @@
     .pill-btn.active { background: rgba(16,185,129,0.2); border-color: var(--emerald); color: #34D399; }
 
     .upload-box {
+      position: relative; overflow: hidden;
       border: 2px dashed #334155; border-radius: 16px; padding: 20px 14px;
       text-align: center; cursor: pointer; background: rgba(11,17,32,0.6); transition: 0.2s;
       display: flex; flex-direction: column; align-items: center; gap: 8px;
     }
     .upload-box:hover { border-color: var(--emerald); }
     .preview-img { max-width: 100%; max-height: 220px; border-radius: 12px; display: none; margin: 8px auto 0; }
+
+    .scan-overlay {
+      position: absolute; inset: 0; z-index: 20;
+      background: rgba(7, 11, 20, 0.88); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; border-radius: 14px; padding: 16px;
+    }
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, #10B981, #06B6D4, transparent);
+      box-shadow: 0 0 16px #10B981;
+      animation: scanMove 1.4s ease-in-out infinite;
+    }
+    .spinner {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(16,185,129,0.22); border-top-color: #10B981;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes scanMove {
+      0% { top: 8%; opacity: 0.35; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.35; }
+    }
 
     .item-row {
       display: grid; grid-template-columns: 1fr 90px; gap: 6px;
@@ -286,6 +311,11 @@
             </label>
           </div>
           <label class="upload-box" for="camera-input">
+            <div id="scan-overlay" class="scan-overlay hidden">
+              <div class="scan-line"></div>
+              <div class="spinner"></div>
+              <div id="scan-overlay-text" style="font-size:13px;font-weight:700;color:#34D399;">Gemini AI analizē čeku...</div>
+            </div>
             <div style="font-size:28px;">📸</div>
             <div style="font-size:14px;font-weight:700;" data-i18n="uploadTitle">Fotografēt vai izvēlēties čeka attēlu</div>
             <div style="font-size:12px;color:var(--muted);" data-i18n="uploadSub">AI analizēs uzreiz automātiski</div>
@@ -704,7 +734,20 @@
       el.textContent = msg;
     }
 
+    function showScanOverlay(msg) {
+      const overlay = document.getElementById('scan-overlay');
+      const textEl = document.getElementById('scan-overlay-text');
+      if (textEl) textEl.textContent = msg;
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function hideScanOverlay() {
+      const overlay = document.getElementById('scan-overlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
     function resetScanForm() {
+      hideScanOverlay();
       document.getElementById('raw-text').value = '';
       document.getElementById('form-store').value = '';
       document.getElementById('form-total').value = '';
@@ -747,6 +790,7 @@ Bankas karte                   99,79`;
     }
 
     async function analyzeWithGeminiAI(file) {
+      showScanOverlay('Gemini AI analizē čeku...');
       setOcrStatus('Gemini AI analizē čeku...');
       try {
         const base64 = await new Promise((resolve, reject) => {
@@ -827,8 +871,10 @@ ${CATEGORIES.join(', ')}
           addItemRow(it.name, Number(it.price || 0).toFixed(2), cat);
         });
         setOcrStatus(`Gemini AI atpazina ${data.items?.length || 0} preces, kopsumma ${formatEUR(data.total)}.`);
+        hideScanOverlay();
         return true;
       } catch (e) {
+        hideScanOverlay();
         return false;
       }
     }
@@ -861,6 +907,7 @@ ${CATEGORIES.join(', ')}
 
     async function runOcrOnCurrentImage() {
       if (!currentImageFile) return setOcrStatus('Vispirms izvēlies čeka attēlu.', 'warn');
+      showScanOverlay('OCR nolasa tekstu no attēla...');
       setOcrStatus('OCR nolasa tekstu no attēla...');
       try {
         const processed = await preprocessImageForOcr(currentImageFile);
@@ -869,6 +916,8 @@ ${CATEGORIES.join(', ')}
         parseFromTextarea();
       } catch (e) {
         setOcrStatus('OCR neizdevās. Ielīmē tekstu manuāli.', 'err');
+      } finally {
+        hideScanOverlay();
       }
     }
 
@@ -942,7 +991,15 @@ ${CATEGORIES.join(', ')}
       }
 
       const itemsSum = items.reduce((s, i) => s + i.price, 0);
-      return { store, items, detectedTotal: detectedTotal !== null ? detectedTotal : itemsSum };
+      const finalTotal = detectedTotal !== null ? detectedTotal : itemsSum;
+
+      // Ja OCR nenolasīja visas rindas, pievienojam atlikumu, lai kopsumma sakristu ar čeku
+      if (detectedTotal !== null && items.length > 0 && detectedTotal - itemsSum > 0.50) {
+        const diff = Number((detectedTotal - itemsSum).toFixed(2));
+        items.push({ name: 'Neatpazītas preces (čeka atlikums)', price: diff, category: 'Pārtika' });
+      }
+
+      return { store, items, detectedTotal: finalTotal, ocrPartial: detectedTotal !== null && detectedTotal - itemsSum > 0.50 };
     }
 
     function parseFromTextarea() {
@@ -954,7 +1011,11 @@ ${CATEGORIES.join(', ')}
       document.getElementById('items-container').innerHTML = '';
       if (parsed.items.length > 0) {
         parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
-        setOcrStatus(`Atpazītas ${parsed.items.length} preces, kopsumma ${formatEUR(parsed.detectedTotal)}.`);
+        if (parsed.ocrPartial) {
+          setOcrStatus(`OCR daļēji nolasīja čeku. Pievienots atlikums līdz ${formatEUR(parsed.detectedTotal)} — vari precizēt manuāli.`, 'warn');
+        } else {
+          setOcrStatus(`Atpazītas ${parsed.items.length} preces, kopsumma ${formatEUR(parsed.detectedTotal)}.`);
+        }
       } else {
         addItemRow();
         setOcrStatus('Preču rindas netika atrastas, vari ievadīt manuāli.', 'warn');
