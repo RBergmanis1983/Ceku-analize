@@ -563,6 +563,7 @@
     let currentLang = 'lv';
     let currentPeriod = 'all';
     let currentImageFile = null;
+    let editingReceiptId = null;
     let receipts = [];
     let budgets = {
       'Veselība': 60, 'Pārtika': 300, 'Autoserviss': 200, 'Izklaide': 100,
@@ -748,6 +749,7 @@
 
     function resetScanForm() {
       hideScanOverlay();
+      editingReceiptId = null;
       document.getElementById('raw-text').value = '';
       document.getElementById('form-store').value = '';
       document.getElementById('form-total').value = '';
@@ -942,6 +944,7 @@ ${CATEGORIES.join(', ')}
       const noiseRegex = /bez\s+pvn|pvn|kop[aā]|maxima\s+nauda|uzkr[aā]j|vecums\s+noteikts|gn\s*ill|n[i1]n[o0]py|ietaup|tetaup/i;
       const discountPriceRegex = /(?:atlaid[ei]|cena\s+(?:ar|or)\s+atlaid[ei])\D{0,10}(\d{1,4}[.,]\d{2})/i;
       const discountMinusRegex = /-\s*(\d{1,4}[.,]\d{2})/;
+      const qtyLineRegex = /^\d{1,4}[.,]\d{2}\s*[xX×*]\s*\d/;
 
       for (const line of lines) {
         // Meklējam cenu arī tad, ja OCR rindas beigās pielicis liekus simbolus (piem. "21,99 A", "9.99 EEE He")
@@ -980,12 +983,13 @@ ${CATEGORIES.join(', ')}
 
         if (priceMatch) {
           const price = toNumber(priceMatch[1]);
-          let name = line.slice(0, priceMatch.index).trim() || pendingName;
+          const isQtyLine = qtyLineRegex.test(line) || /gab\.?/i.test(line);
+          let name = isQtyLine ? pendingName : (line.slice(0, priceMatch.index).trim() || pendingName);
           pendingName = '';
           if (name && name.length >= 2 && price > 0 && price < 500) {
             items.push({ name, price, category: guessCategory(name, store) });
           }
-        } else if (line.length >= 4 && !/^\d+$/.test(line) && /[a-zāčēģīķļņšūž]{3,}/i.test(line)) {
+        } else if (line.length >= 4 && !/^\d+$/.test(line) && !qtyLineRegex.test(line) && /[a-zāčēģīķļņšūž]{3,}/i.test(line)) {
           pendingName = line.replace(/^[|•*\s]+/, '').trim();
         }
       }
@@ -1037,7 +1041,15 @@ ${CATEGORIES.join(', ')}
       if (total <= 0) return showToast(t('needAmount'), 'warn');
       if (items.length === 0) items.push({ name: 'Čeka pirkums', price: total, category: 'Pārtika' });
 
-      receipts.unshift({ id: 'r' + Date.now(), store, date, method: 'Karte', total, items });
+      if (editingReceiptId) {
+        const idx = receipts.findIndex(r => r.id === editingReceiptId);
+        if (idx !== -1) {
+          receipts[idx] = { ...receipts[idx], store, date, total, items };
+        }
+        editingReceiptId = null;
+      } else {
+        receipts.unshift({ id: 'r' + Date.now(), store, date, method: 'Karte', total, items });
+      }
       saveData();
       resetScanForm();
       showToast(t('savedToast'));
@@ -1148,12 +1160,28 @@ ${CATEGORIES.join(', ')}
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <strong style="color:#34D399;">${formatEUR(r.total)}</strong>
+                <button class="btn btn-secondary btn-sm" onclick="editReceipt('${r.id}')">✏️ Labot</button>
                 <button class="btn btn-danger btn-sm" onclick="deleteReceipt('${r.id}')">${t('deleteBtn')}</button>
               </div>
             </div>
             <div style="margin-top:6px;">${itemsHtml}</div>
           </div>`;
       }).join('');
+    }
+
+    function editReceipt(id) {
+      const r = receipts.find(x => x.id === id);
+      if (!r) return;
+      editingReceiptId = r.id;
+      document.getElementById('form-store').value = r.store || '';
+      document.getElementById('form-date').value = r.date || new Date().toISOString().split('T')[0];
+      document.getElementById('form-total').value = Number(r.total || 0).toFixed(2);
+      document.getElementById('items-container').innerHTML = '';
+      (r.items || []).forEach(i => addItemRow(i.name, Number(i.price || 0).toFixed(2), i.category));
+      updateLiveTotal();
+      setOcrStatus(`Labo čeku: ${r.store} (${r.date}). Pēc izmaiņām spied "Saglabāt čeku".`, 'warn');
+      switchTab('scan');
+      document.getElementById('items-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function deleteReceipt(id) {
