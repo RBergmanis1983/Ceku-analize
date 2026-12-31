@@ -1550,18 +1550,10 @@ Kopā apmaksai 99,79`;
         date = p[0].length === 4 ? `${p[0]}-${p[1]}-${p[2]}` : `${p[2]}-${p[1]}-${p[0]}`;
       }
 
-      let detectedTotal = null;
-      const items = [];
-      let pendingName = '';
-      let reachedSummary = false;
-
-      // Trokšņu / ne-preču rindu filtrs
-      const noiseRegex = /^(sia |veikals |k\.|juridisk|pvn |čeks |ceks |kase |bankas |vecums |paldies |nopeln|maxima |rī|kartes |pirkums|bezkontakt|termin|tirgot|laiks|debit |aid:|tvr:|tsi:|cvmr:|autoriz|pin |saglab|konta |reģistr|invnr|a=\d|bez pvn|tavs ietaup|summa bez|===|---)/i;
-      const stopItemsRegex = /^(summa bez atlaides|tavs ietaup|summa apmaksai|kopā apmaksai|apmakas|apmaksā|apmaksa\b|a=\d|bez pvn|kartes apmaksas)/i;
-
-      // 0. Vispirms mēģinām atrast "Kopā apmaksai" / "Bankas karte" / "EUR" kopsummu visā tekstā
+      // 0. Vispirms meklējam "Kopā apmaksai" / "SUMMA apmaksai" / "Bankas karte" / "EUR",
+      // bet NOTEIKTI ignorējam "SUMMA bez atlaides"!
       const totalPatterns = [
-        /(?:kop[aā]|summa)\s*(?:apmaksai|apm\.?)?\D{0,15}(\d{1,5}[.,]\d{2})/i,
+        /(?:kop[aā]|summa)\s*apmaks\w*\D{0,12}(\d{1,5}[.,]\d{2})/i,
         /bankas\s*karte\D{0,25}(\d{1,5}[.,]\d{2})/i,
         /(\d{1,5}[.,]\d{2})\s*EUR\b/i
       ];
@@ -1580,7 +1572,7 @@ Kopā apmaksai 99,79`;
         const line = lines[i];
 
         // 1. Kopsummas rinda ("Kopā apmaksai", "SUMMA apmaksai", "SUMMA 99,79 EUR")
-        const isTotalLine = /kop[aā]\s*apmaks|summa\s*apmaks|^summa\s+\d|^kop[aā]\s+\d|grand total/i.test(line) && !/bez atlaid|pvn|vat/i.test(line);
+        const isTotalLine = /kop[aā]\s*apmaks|summa\s*apmaks|^summa\s+\d|^kop[aā]\s+\d|grand total/i.test(line) && !/bez\s*atlaid|pvn|vat/i.test(line);
         if (isTotalLine) {
           const mT = line.match(/(\d[\d\s]*[.,]\d{2})/);
           if (mT) {
@@ -1601,12 +1593,20 @@ Kopā apmaksai 99,79`;
         if (reachedSummary) continue;
 
         // 2. Atlaides rinda ("Atlaide: (Cena ar atlaidi 5.99) -4,00 A")
-        if (/^atlaide/i.test(line)) {
+        if (/atlaid/i.test(line)) {
           const mNeg = line.match(/-\s*(\d+[.,]\d{2})/);
-          if (mNeg && items.length > 0) {
-            const disc = parseNum(mNeg[1]);
-            if (!isNaN(disc) && disc > 0) {
-              items[items.length - 1].price = Math.max(0.01, +(items[items.length - 1].price - disc).toFixed(2));
+          const mFinal = line.match(/atlaidi\s*(\d+[.,]\d{2})/i);
+          if (items.length > 0) {
+            if (mFinal) {
+              const finalP = parseNum(mFinal[1]);
+              if (!isNaN(finalP) && finalP > 0 && finalP < items[items.length - 1].price) {
+                items[items.length - 1].price = +finalP.toFixed(2);
+              }
+            } else if (mNeg) {
+              const disc = parseNum(mNeg[1]);
+              if (!isNaN(disc) && disc > 0) {
+                items[items.length - 1].price = Math.max(0.01, +(items[items.length - 1].price - disc).toFixed(2));
+              }
             }
           }
           continue;
@@ -1712,16 +1712,11 @@ Kopā apmaksai 99,79`;
       const container = document.getElementById('items-container');
       container.innerHTML = '';
 
-      if (parsed.totalMismatch && parsed.detectedTotal !== null) {
-        // Ja OCR sakrāvis liekas rindas un summa nesakrīt (piem., 504.22 vs 99.79),
-        // parādām 1 tīru rindu ar reālo "Kopā apmaksai" summu, lai kopsumma vienmēr sakristu.
-        addItemRow('Čeka pirkums (precizēt rindas)', parsed.detectedTotal.toFixed(2), 'Pārtika');
-        toast(`⚠️ Rindu summa (${eur(parsed.itemsSum)}) nesakrita ar Kopā apmaksai (${eur(parsed.detectedTotal)}). Ielikta čeka kopsumma!`, true);
-        return false;
-      }
-
       if (parsed.items.length) {
         parsed.items.forEach(i => addItemRow(i.name, i.price.toFixed(2), i.category));
+        if (parsed.totalMismatch && parsed.detectedTotal !== null) {
+          toast(`⚠️ Rindu summa (${eur(parsed.itemsSum)}) atšķiras no Kopā apmaksai (${eur(parsed.detectedTotal)}). Pārbaudi rindas!`, true);
+        }
         return true;
       } else if (parsed.detectedTotal !== null) {
         addItemRow('Čeka pirkums', parsed.detectedTotal.toFixed(2), 'Pārtika');
