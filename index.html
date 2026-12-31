@@ -891,10 +891,12 @@ ${CATEGORIES.join(', ')}
 
       const stopItemsRegex = /summa\s+bez\s+atlaid|summa\s+apmaks|kop[aā]\s+apmaks|tavs\s+ietaup|a?\s*ankas\s*karte|bankas\s+karte|toapksa|apmaks[aā]|paldies\s+karte|pvn\s*\d+%/i;
       const noiseRegex = /bez\s+pvn|pvn|kop[aā]|maxima\s+nauda|uzkr[aā]j|vecums\s+noteikts/i;
-      const discountRegex = /atlaid|cena\s+ar\s+atlaid|-\s*\d{1,4}[.,]\d{2}/i;
+      const discountPriceRegex = /(?:atlaid[ei]|cena\s+(?:ar|or)\s+atlaid[ei])\D{0,10}(\d{1,4}[.,]\d{2})/i;
+      const discountMinusRegex = /-\s*(\d{1,4}[.,]\d{2})/;
 
       for (const line of lines) {
-        const priceMatch = line.match(/(-?\d{1,4}[.,]\d{2})\s*[A-Z€]?\s*$/);
+        // Meklējam cenu arī tad, ja OCR rindas beigās pielicis liekus simbolus (piem. "21,99 A", "9.99 EEE He")
+        const priceMatch = line.match(/(-?\d{1,4}[.,]\d{2})\s*(?:[A-Za-z€"'|—-]{0,12})\s*$/);
         if (stopItemsRegex.test(line)) {
           if (priceMatch && !/bez\s+atlaid/i.test(line)) {
             const p = toNumber(priceMatch[1]);
@@ -905,8 +907,22 @@ ${CATEGORIES.join(', ')}
         }
         if (reachedSummary || noiseRegex.test(line)) continue;
 
-        if (discountRegex.test(line)) {
-          const dm = line.match(/-\s*(\d{1,4}[.,]\d{2})/);
+        // Ja OCR izlasījis "atlaide: (Cena ar atlaidi 23.49)", izmantojam šo jau gatavo atlaides cenu!
+        const dp = line.match(discountPriceRegex);
+        if (dp) {
+          const finalPrice = toNumber(dp[1]);
+          if (items.length > 0 && finalPrice > 0) {
+            items[items.length - 1].price = finalPrice;
+          } else if (pendingName && finalPrice > 0) {
+            items.push({ name: pendingName, price: finalPrice, category: guessCategory(pendingName, store) });
+            pendingName = '';
+          }
+          continue;
+        }
+
+        // Ja ir parasta atlaides rinda ar mīnusu (piem. "Atlaide: -4,00")
+        if (/atlaid/i.test(line) || /-\s*\d{1,4}[.,]\d{2}/.test(line)) {
+          const dm = line.match(discountMinusRegex);
           if (dm && items.length > 0) {
             items[items.length - 1].price = Math.max(0, items[items.length - 1].price - toNumber(dm[1]));
           }
@@ -920,8 +936,8 @@ ${CATEGORIES.join(', ')}
           if (name && name.length >= 2 && price > 0 && price < 500) {
             items.push({ name, price, category: guessCategory(name, store) });
           }
-        } else if (line.length >= 3 && !/^\d+$/.test(line)) {
-          pendingName = line;
+        } else if (line.length >= 4 && !/^\d+$/.test(line) && /[a-zāčēģīķļņšūž]{3,}/i.test(line)) {
+          pendingName = line.replace(/^[|•*\s]+/, '').trim();
         }
       }
 
