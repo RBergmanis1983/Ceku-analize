@@ -203,7 +203,7 @@
     </div>
     <div class="header-actions">
       <select id="lang-select" class="lang-select" onchange="setLanguage(this.value)"></select>
-      <button class="btn btn-warn" onclick="openCashModal()">+ Skaidra</button>
+      <button class="btn btn-warn" onclick="openCashModal()">💵 + Skaidra</button>
     </div>
   </header>
 
@@ -314,6 +314,18 @@
         <button class="pill active" data-period="all" onclick="setPeriod('all')">Visi</button>
         <button class="pill" data-period="month" onclick="setPeriod('month')">Šis mēnesis</button>
         <button class="pill" data-period="week" onclick="setPeriod('week')">Pēdējās 7 dienas</button>
+        <button class="pill" data-period="custom" onclick="setPeriod('custom')">📅 Izvēlēties periodu</button>
+      </div>
+
+      <div id="custom-period-box" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;">
+        <div>
+          <label class="field-label" for="period-from">No datuma</label>
+          <input id="period-from" class="input" type="date" onchange="renderDashboard()" />
+        </div>
+        <div>
+          <label class="field-label" for="period-to">Līdz datumam</label>
+          <input id="period-to" class="input" type="date" onchange="renderDashboard()" />
+        </div>
       </div>
 
       <div class="kpi-grid">
@@ -591,6 +603,21 @@
     function setPeriod(p) {
       currentPeriod = p;
       document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.period === p));
+      const box = document.getElementById('custom-period-box');
+      if (box) {
+        box.style.display = p === 'custom' ? 'grid' : 'none';
+        if (p === 'custom') {
+          const fromEl = document.getElementById('period-from');
+          const toEl = document.getElementById('period-to');
+          const today = new Date().toISOString().split('T')[0];
+          if (!toEl.value) toEl.value = today;
+          if (!fromEl.value) {
+            const d = new Date();
+            d.setDate(d.getDate() - 30);
+            fromEl.value = d.toISOString().split('T')[0];
+          }
+        }
+      }
       renderDashboard();
     }
 
@@ -1071,6 +1098,9 @@ Noteikumi:
     function getFilteredReceipts() {
       if (currentPeriod === 'all') return receipts;
       const now = new Date();
+      const fromVal = document.getElementById('period-from')?.value;
+      const toVal = document.getElementById('period-to')?.value;
+
       return receipts.filter(r => {
         const d = new Date(r.date);
         if (currentPeriod === 'month') {
@@ -1078,6 +1108,12 @@ Noteikumi:
         }
         if (currentPeriod === 'week') {
           return (now - d) / (1000 * 60 * 60 * 24) <= 7;
+        }
+        if (currentPeriod === 'custom') {
+          const rDate = String(r.date || '');
+          if (fromVal && rDate < fromVal) return false;
+          if (toVal && rDate > toVal) return false;
+          return true;
         }
         return true;
       });
