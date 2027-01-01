@@ -1,19 +1,31 @@
 {
-  "name": "ČekuAnalīze",
-  "short_name": "ČekuAnalīze",
-  "description": "Čeku skeneris un finanšu analītikas platforma",
-  "start_url": "/Ceku-analize/",
-  "scope": "/Ceku-analize/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0b1120",
-  "theme_color": "#10b981",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
-}
+     "short_name": "ČekuAnalīze",
+     "name": "ČekuAnalīze - Čeku skeneris un finanšu analītika",
+     "description": "Čeku skeneris un finanšu analītikas platforma ar mākslīgo intelektu.",
+     "icons": [
+       {
+         "src": "icon-192.png",
+         "type": "image/png",
+         "sizes": "192x192",
+         "purpose": "any maskable"
+       },
+       {
+         "src": "icon-512.png",
+         "type": "image/png",
+         "sizes": "512x512",
+         "purpose": "any maskable"
+       },
+       {
+         "src": "icon.svg",
+         "type": "image/svg+xml",
+         "sizes": "any"
+       }
+     ],
+     "start_url": "./index.html",
+     "background_color": "#0F172A",
+     "theme_color": "#10B981",
+     "display": "standalone",
+     "orientation": "portrait",
+     "categories": ["finance", "utilities"],
+     "id": "/Ceku-analize/"
+   }
