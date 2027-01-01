@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.receiptanalyzer.app",
+        "sha256_cert_fingerprints": ["78:77:1F:5D:CF:93:EF:16:57:A5:3B:F2:05:FB:4B:BD:17:BE:49:DC:CA:31:2C:F4:88:4C:C7:8D:4B:68:59:6C"]
+      }
+    }]
