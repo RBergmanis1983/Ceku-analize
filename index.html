@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="lv">
+<html lang="lv" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -203,7 +203,7 @@
     </div>
     <div class="header-actions">
       <select id="lang-select" class="lang-select" onchange="setLanguage(this.value)"></select>
-      <button class="btn btn-warn" onclick="openCashModal()">💵 + Skaidra</button>
+      <button class="btn btn-warn" onclick="openCashModal()" data-i18n="btnCash">💵 + Skaidra</button>
     </div>
   </header>
 
@@ -217,23 +217,23 @@
         <!-- Left: Store input + Camera/Upload + OCR Raw Text -->
         <div class="card">
           <div class="card-title">
-            <span>📸 Čeka skenēšana</span>
+            <span data-i18n="scanCardTitle">📸 Čeka skenēšana</span>
             <span style="font-size:11px;color:var(--muted);" id="ai-mode-badge">AI + OCR</span>
           </div>
 
           <div style="margin-bottom:10px;">
-            <label class="field-label" for="manual-scan-store">Veikals (neobligāti — ieraksti manuāli, ja OCR neatpazīst)</label>
-            <input id="manual-scan-store" class="input" type="text" placeholder="Piem., Maxima, Rimi, Lidl, DEPO..." oninput="if(this.value.trim()) document.getElementById('form-store').value = this.value.trim();" />
+            <label class="field-label" for="manual-scan-store" data-i18n="manualStoreLabel">Veikals (neobligāti — ieraksti manuāli, ja OCR neatpazīst)</label>
+            <input id="manual-scan-store" class="input" type="text" data-i18n-ph="storePlaceholder" placeholder="Piem., Maxima, Rimi, Lidl, DEPO..." oninput="if(this.value.trim()) document.getElementById('form-store').value = this.value.trim();" />
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
             <label class="btn btn-primary btn-block" for="camera-input" style="cursor:pointer;">
               <input id="camera-input" type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event)" />
-              📷 Nofotografēt
+              <span data-i18n="btnCamera">📷 Nofotografēt</span>
             </label>
             <label class="btn btn-outline btn-block" for="gallery-input" style="cursor:pointer;">
               <input id="gallery-input" type="file" accept="image/*" hidden onchange="handleImageUpload(event)" />
-              🖼️ Izvēlēties
+              <span data-i18n="btnGallery">🖼️ Izvēlēties</span>
             </label>
           </div>
 
@@ -241,68 +241,68 @@
             <div class="scan-overlay" id="scan-overlay">
               <div class="scan-line"></div>
               <div class="spinner"></div>
-              <div id="scan-overlay-text" style="font-size:13px;font-weight:800;color:#34D399;">Gemini AI analizē čeku...</div>
+              <div id="scan-overlay-text" style="font-size:13px;font-weight:800;color:#34D399;" data-i18n="aiAnalyzing">Gemini AI analizē čeku...</div>
             </div>
             <img id="preview-img" style="display:none;" alt="Čeka priekšskatījums" />
             <div id="dropzone-placeholder">
               <div style="font-size:32px;margin-bottom:6px;">🧾</div>
-              <div style="font-size:13px;font-weight:700;">Spied, lai nofotografētu čeku</div>
-              <div style="font-size:11px;color:var(--muted);margin-top:4px;">Tuvāk un bez ēnām — precīzākai analīzei</div>
+              <div style="font-size:13px;font-weight:700;" data-i18n="dropTitle">Spied, lai nofotografētu čeku</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;" data-i18n="dropSub">Tuvāk un bez ēnām — precīzākai analīzei</div>
             </div>
           </label>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button class="btn btn-outline" onclick="rerunOCR()">🔄 Atkārtot OCR</button>
-            <button class="btn btn-danger" onclick="resetScanForm()">🗑️ Notīrīt</button>
+            <button class="btn btn-outline" onclick="rerunOCR()" data-i18n="btnRerunOCR">🔄 Atkārtot OCR</button>
+            <button class="btn btn-danger" onclick="resetScanForm()" data-i18n="btnClear">🗑️ Notīrīt</button>
           </div>
 
           <div id="ocr-status" class="status-msg"></div>
 
           <div style="margin-top:10px;">
             <div class="row-between" style="margin-bottom:6px;">
-              <label class="field-label" style="margin:0;">Atpazītais / ielīmētais čeka teksts</label>
-              <button class="btn btn-primary btn-sm" onclick="analyzeRawText()">Analizēt tekstu</button>
+              <label class="field-label" style="margin:0;" data-i18n="rawTextLabel">Atpazītais / ielīmētais čeka teksts</label>
+              <button class="btn btn-primary btn-sm" onclick="analyzeRawText()" data-i18n="btnAnalyzeText">Analizēt tekstu</button>
             </div>
-            <textarea id="raw-text" class="textarea" placeholder="Šeit parādīsies OCR teksts vai ielīmē čeka tekstu manuāli..."></textarea>
+            <textarea id="raw-text" class="textarea" data-i18n-ph="rawTextPlaceholder" placeholder="Šeit parādīsies OCR teksts vai ielīmē čeka tekstu manuāli..."></textarea>
           </div>
         </div>
 
         <!-- Right: Editable Items & Save -->
         <div class="card">
           <div class="card-title">
-            <span>📝 Pārbaude un saglabāšana</span>
-            <span class="badge" id="items-count-badge" style="background:rgba(16,185,129,0.16);color:#34D399;">0 rindas</span>
+            <span data-i18n="reviewCardTitle">📝 Pārbaude un saglabāšana</span>
+            <span class="badge" id="items-count-badge" style="background:rgba(16,185,129,0.16);color:#34D399;">0</span>
           </div>
 
           <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:12px;">
             <div>
-              <label class="field-label" for="form-store">Veikals</label>
+              <label class="field-label" for="form-store" data-i18n="lblStore">Veikals</label>
               <input id="form-store" class="input" type="text" placeholder="Rimi, Maxima, DEPO..." />
             </div>
             <div>
-              <label class="field-label" for="form-date">Datums</label>
+              <label class="field-label" for="form-date" data-i18n="lblDate">Datums</label>
               <input id="form-date" class="input" type="date" />
             </div>
           </div>
 
           <div class="row-between" style="margin-bottom:8px;">
-            <span class="field-label" style="margin:0;">Preču rindas (11 sadaļas)</span>
-            <button class="btn btn-outline btn-sm" onclick="addFormItemRow('', '', 'Pārtika')">+ Pievienot rindu</button>
+            <span class="field-label" style="margin:0;" data-i18n="lblItems">Preču rindas (11 sadaļas)</span>
+            <button class="btn btn-outline btn-sm" onclick="addFormItemRow('', '', 'Pārtika')" data-i18n="btnAddRow">+ Pievienot rindu</button>
           </div>
 
           <div id="form-items-container" style="max-height:380px;overflow-y:auto;padding-right:2px;margin-bottom:12px;"></div>
 
           <div style="margin-bottom:12px;">
-            <label class="field-label" for="form-total">Kopsumma no čeka, € (rezerve, ja nav preču rindu)</label>
-            <input id="form-total" class="input" type="number" step="0.01" placeholder="Piem., 99.79" />
+            <label class="field-label" for="form-total" data-i18n="lblTotalReserve">Kopsumma no čeka, € (rezerve, ja nav preču rindu)</label>
+            <input id="form-total" class="input" type="number" step="0.01" placeholder="99.79" />
           </div>
 
           <div class="row-between" style="padding-top:12px;border-top:1px solid var(--border);">
             <div>
-              <div style="font-size:11px;color:var(--muted);font-weight:700;">Kopsumma</div>
+              <div style="font-size:11px;color:var(--muted);font-weight:700;" data-i18n="lblSum">Kopsumma</div>
               <div id="form-sum-display" style="font-size:24px;font-weight:900;color:#34D399;">€0.00</div>
             </div>
-            <button class="btn btn-primary" style="padding:13px 20px;font-size:14px;" onclick="saveReceipt()">💾 Saglabāt čeku</button>
+            <button class="btn btn-primary" style="padding:13px 20px;font-size:14px;" onclick="saveReceipt()" data-i18n="btnSaveReceipt">💾 Saglabāt čeku</button>
           </div>
         </div>
       </div>
@@ -311,54 +311,54 @@
     <!-- ==================== TAB: DASHBOARD ==================== -->
     <section id="view-dashboard" class="tab-view">
       <div class="period-pills">
-        <button class="pill active" data-period="all" onclick="setPeriod('all')">Visi</button>
-        <button class="pill" data-period="month" onclick="setPeriod('month')">Šis mēnesis</button>
-        <button class="pill" data-period="week" onclick="setPeriod('week')">Pēdējās 7 dienas</button>
-        <button class="pill" data-period="custom" onclick="setPeriod('custom')">📅 Izvēlēties periodu</button>
+        <button class="pill active" data-period="all" onclick="setPeriod('all')" data-i18n="periodAll">Visi</button>
+        <button class="pill" data-period="month" onclick="setPeriod('month')" data-i18n="periodMonth">Šis mēnesis</button>
+        <button class="pill" data-period="week" onclick="setPeriod('week')" data-i18n="periodWeek">Pēdējās 7 dienas</button>
+        <button class="pill" data-period="custom" onclick="setPeriod('custom')" data-i18n="periodCustom">📅 Izvēlēties periodu</button>
       </div>
 
       <div id="custom-period-box" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;">
         <div>
-          <label class="field-label" for="period-from">No datuma</label>
+          <label class="field-label" for="period-from" data-i18n="lblFrom">No datuma</label>
           <input id="period-from" class="input" type="date" onchange="renderDashboard()" />
         </div>
         <div>
-          <label class="field-label" for="period-to">Līdz datumam</label>
+          <label class="field-label" for="period-to" data-i18n="lblTo">Līdz datumam</label>
           <input id="period-to" class="input" type="date" onchange="renderDashboard()" />
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-label">Kopā iztērēts</div>
+          <div class="kpi-label" data-i18n="kpiTotal">Kopā iztērēts</div>
           <div class="kpi-value" id="kpi-total">€0.00</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Čeku skaits</div>
+          <div class="kpi-label" data-i18n="kpiCount">Čeku skaits</div>
           <div class="kpi-value" id="kpi-count">0</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Vidējais čeks</div>
+          <div class="kpi-label" data-i18n="kpiAvg">Vidējais čeks</div>
           <div class="kpi-value" id="kpi-avg">€0.00</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Top sadaļa</div>
+          <div class="kpi-label" data-i18n="kpiTop">Top sadaļa</div>
           <div class="kpi-value" id="kpi-top" style="font-size:16px;">—</div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>📊 11 tēriņu sadaļas</span>
-          <span style="font-size:11px;color:var(--muted);">Automātiskais sadalījums</span>
+          <span data-i18n="catCardTitle">📊 11 tēriņu sadaļas</span>
+          <span style="font-size:11px;color:var(--muted);" data-i18n="autoSplit">Automātiskais sadalījums</span>
         </div>
         <div class="cat-grid" id="categories-grid"></div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>🏪 Veikali</span>
-          <span style="font-size:11px;color:var(--muted);">Pēc iztērētās summas</span>
+          <span data-i18n="storesCardTitle">🏪 Veikali</span>
+          <span style="font-size:11px;color:var(--muted);" data-i18n="storesBySum">Pēc iztērētās summas</span>
         </div>
         <div class="store-list" id="stores-breakdown"></div>
       </div>
@@ -368,11 +368,11 @@
     <section id="view-history" class="tab-view">
       <div class="card">
         <div class="card-title">
-          <span>🧾 Saglabātie čeki</span>
-          <span id="history-count" style="font-size:12px;color:var(--muted);">0 čeki</span>
+          <span data-i18n="historyTitle">🧾 Saglabātie čeki</span>
+          <span id="history-count" style="font-size:12px;color:var(--muted);">0</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-          <input id="history-search" class="input" type="text" placeholder="Meklēt veikalu vai preci..." oninput="renderHistory()" />
+          <input id="history-search" class="input" type="text" data-i18n-ph="searchPlaceholder" placeholder="Meklēt veikalu vai preci..." oninput="renderHistory()" />
           <select id="history-cat-filter" class="select" onchange="renderHistory()"></select>
         </div>
         <div id="history-list"></div>
@@ -383,8 +383,8 @@
     <section id="view-budgets" class="tab-view">
       <div class="card">
         <div class="card-title">
-          <span>💰 Mēneša budžeti (11 sadaļas)</span>
-          <span style="font-size:11px;color:var(--muted);">Zaļš &lt;80% • Dzeltens 80–99% • Sarkans ≥100%</span>
+          <span data-i18n="budgetsTitle">💰 Mēneša budžeti (11 sadaļas)</span>
+          <span style="font-size:11px;color:var(--muted);" data-i18n="budgetsLegend">Zaļš &lt;80% • Dzeltens 80–99% • Sarkans ≥100%</span>
         </div>
         <div id="budgets-list"></div>
       </div>
@@ -395,16 +395,16 @@
   <!-- BOTTOM NAV -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="scan" onclick="switchTab('scan')">
-      <span class="nav-icon">📷</span><span>Skenēt</span>
+      <span class="nav-icon">📷</span><span data-i18n="navScan">Skenēt</span>
     </button>
     <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')">
-      <span class="nav-icon">📊</span><span>Pārskats</span>
+      <span class="nav-icon">📊</span><span data-i18n="navDash">Pārskats</span>
     </button>
     <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
-      <span class="nav-icon">🧾</span><span>Čeki</span>
+      <span class="nav-icon">🧾</span><span data-i18n="navHistory">Čeki</span>
     </button>
     <button class="nav-btn" data-tab="budgets" onclick="switchTab('budgets')">
-      <span class="nav-icon">💰</span><span>Budžeti</span>
+      <span class="nav-icon">💰</span><span data-i18n="navBudgets">Budžeti</span>
     </button>
   </nav>
 
@@ -412,26 +412,26 @@
   <div id="cash-modal" class="modal-backdrop">
     <div class="modal">
       <div class="row-between" style="margin-bottom:14px;">
-        <h3 style="font-size:16px;font-weight:800;">💵 Ātrā skaidras naudas ievade</h3>
+        <h3 style="font-size:16px;font-weight:800;" data-i18n="cashModalTitle">💵 Ātrā skaidras naudas ievade</h3>
         <button class="btn btn-outline btn-sm" onclick="closeCashModal()">✕</button>
       </div>
       <div style="margin-bottom:10px;">
-        <label class="field-label">Apraksts / vieta</label>
-        <input id="cash-desc" class="input" type="text" placeholder="Piem., Kafija, tirgus, koncerta biļete..." />
+        <label class="field-label" data-i18n="lblDesc">Apraksts / vieta</label>
+        <input id="cash-desc" class="input" type="text" placeholder="Kafija, tirgus, koncerta biļete..." />
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
         <div>
-          <label class="field-label">Summa, €</label>
+          <label class="field-label" data-i18n="lblAmount">Summa, €</label>
           <input id="cash-amount" class="input" type="number" step="0.01" placeholder="10.00" />
         </div>
         <div>
-          <label class="field-label">Sadaļa</label>
+          <label class="field-label" data-i18n="lblSection">Sadaļa</label>
           <select id="cash-category" class="select"></select>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn btn-outline" onclick="closeCashModal()">Atcelt</button>
-        <button class="btn btn-primary" onclick="saveCashEntry()">Saglabāt</button>
+        <button class="btn btn-outline" onclick="closeCashModal()" data-i18n="btnCancel">Atcelt</button>
+        <button class="btn btn-primary" onclick="saveCashEntry()" data-i18n="btnSave">Saglabāt</button>
       </div>
     </div>
   </div>
@@ -439,83 +439,254 @@
   <script>
     // ==================== 20 LANGUAGES ====================
     const LANGUAGES = [
-      { code: 'lv', flag: '🇱🇻', name: 'Latviešu' },
-      { code: 'lt', flag: '🇱🇹', name: 'Lietuvių' },
-      { code: 'et', flag: '🇪🇪', name: 'Eesti' },
-      { code: 'en', flag: '🇬🇧', name: 'English' },
-      { code: 'de', flag: '🇩🇪', name: 'Deutsch' },
-      { code: 'fr', flag: '🇫🇷', name: 'Français' },
-      { code: 'es', flag: '🇪🇸', name: 'Español' },
-      { code: 'it', flag: '🇮🇹', name: 'Italiano' },
-      { code: 'pt', flag: '🇵🇹', name: 'Português' },
-      { code: 'pl', flag: '🇵🇱', name: 'Polski' },
-      { code: 'ru', flag: '🇷🇺', name: 'Русский' },
-      { code: 'uk', flag: '🇺🇦', name: 'Українська' },
-      { code: 'nl', flag: '🇳🇱', name: 'Nederlands' },
-      { code: 'sv', flag: '🇸🇪', name: 'Svenska' },
-      { code: 'fi', flag: '🇫🇮', name: 'Suomi' },
-      { code: 'tr', flag: '🇹🇷', name: 'Türkçe' },
-      { code: 'ar', flag: '🇸🇦', name: 'العربية' },
-      { code: 'zh', flag: '🇨🇳', name: '中文' },
-      { code: 'ja', flag: '🇯🇵', name: '日本語' },
-      { code: 'ko', flag: '🇰🇷', name: '한국어' }
+      { code: 'lv', flag: '🇱🇻', name: 'Latviešu', dir: 'ltr' },
+      { code: 'lt', flag: '🇱🇹', name: 'Lietuvių', dir: 'ltr' },
+      { code: 'et', flag: '🇪🇪', name: 'Eesti', dir: 'ltr' },
+      { code: 'en', flag: '🇬🇧', name: 'English', dir: 'ltr' },
+      { code: 'de', flag: '🇩🇪', name: 'Deutsch', dir: 'ltr' },
+      { code: 'fr', flag: '🇫🇷', name: 'Français', dir: 'ltr' },
+      { code: 'es', flag: '🇪🇸', name: 'Español', dir: 'ltr' },
+      { code: 'it', flag: '🇮🇹', name: 'Italiano', dir: 'ltr' },
+      { code: 'pt', flag: '🇵🇹', name: 'Português', dir: 'ltr' },
+      { code: 'pl', flag: '🇵🇱', name: 'Polski', dir: 'ltr' },
+      { code: 'ru', flag: '🇷🇺', name: 'Русский', dir: 'ltr' },
+      { code: 'uk', flag: '🇺🇦', name: 'Українська', dir: 'ltr' },
+      { code: 'nl', flag: '🇳🇱', name: 'Nederlands', dir: 'ltr' },
+      { code: 'sv', flag: '🇸🇪', name: 'Svenska', dir: 'ltr' },
+      { code: 'fi', flag: '🇫🇮', name: 'Suomi', dir: 'ltr' },
+      { code: 'tr', flag: '🇹🇷', name: 'Türkçe', dir: 'ltr' },
+      { code: 'ar', flag: '🇸🇦', name: 'العربية', dir: 'rtl' },
+      { code: 'zh', flag: '🇨🇳', name: '中文', dir: 'ltr' },
+      { code: 'ja', flag: '🇯🇵', name: '日本語', dir: 'ltr' },
+      { code: 'ko', flag: '🇰🇷', name: '한국어', dir: 'ltr' }
     ];
+
+    // ==================== 20-LANGUAGE i18n DICTIONARY ====================
+    const I18N = {
+      lv: {
+        btnCash: '💵 + Skaidra', scanCardTitle: '📸 Čeka skenēšana', manualStoreLabel: 'Veikals (neobligāti — ieraksti manuāli, ja OCR neatpazīst)',
+        storePlaceholder: 'Piem., Maxima, Rimi, Lidl, DEPO...', btnCamera: '📷 Nofotografēt', btnGallery: '🖼️ Izvēlēties',
+        aiAnalyzing: 'Gemini AI analizē čeku...', dropTitle: 'Spied, lai nofotografētu čeku', dropSub: 'Tuvāk un bez ēnām — precīzākai analīzei',
+        btnRerunOCR: '🔄 Atkārtot OCR', btnClear: '🗑️ Notīrīt', rawTextLabel: 'Atpazītais / ielīmētais čeka teksts', btnAnalyzeText: 'Analizēt tekstu',
+        rawTextPlaceholder: 'Šeit parādīsies OCR teksts vai ielīmē čeka tekstu manuāli...', reviewCardTitle: '📝 Pārbaude un saglabāšana',
+        lblStore: 'Veikals', lblDate: 'Datums', lblItems: 'Preču rindas (11 sadaļas)', btnAddRow: '+ Pievienot rindu',
+        lblTotalReserve: 'Kopsumma no čeka, € (rezerve, ja nav preču rindu)', lblSum: 'Kopsumma', btnSaveReceipt: '💾 Saglabāt čeku',
+        periodAll: 'Visi', periodMonth: 'Šis mēnesis', periodWeek: 'Pēdējās 7 dienas', periodCustom: '📅 Izvēlēties periodu',
+        lblFrom: 'No datuma', lblTo: 'Līdz datumam', kpiTotal: 'Kopā iztērēts', kpiCount: 'Čeku skaits', kpiAvg: 'Vidējais čeks', kpiTop: 'Top sadaļa',
+        catCardTitle: '📊 11 tēriņu sadaļas', autoSplit: 'Automātiskais sadalījums', storesCardTitle: '🏪 Veikali', storesBySum: 'Pēc iztērētās summas',
+        historyTitle: '🧾 Saglabātie čeki', searchPlaceholder: 'Meklēt veikalu vai preci...', allCategories: 'Visas sadaļas',
+        budgetsTitle: '💰 Mēneša budžeti (11 sadaļas)', budgetsLegend: 'Zaļš <80% • Dzeltens 80–99% • Sarkans ≥100%', lblMonthlyLimit: 'Mēneša limits (€)',
+        navScan: 'Skenēt', navDash: 'Pārskats', navHistory: 'Čeki', navBudgets: 'Budžeti',
+        cashModalTitle: '💵 Ātrā skaidras naudas ievade', lblDesc: 'Apraksts / vieta', lblAmount: 'Summa, €', lblSection: 'Sadaļa',
+        btnCancel: 'Atcelt', btnSave: 'Saglabāt', btnEdit: '✏️ Labot', btnDelete: '🗑️ Dzēst', itemPlaceholder: 'Preces nosaukums',
+        noReceipts: 'Vēl nav saglabātu čeku.', noReceiptsFound: 'Nav atrasts neviens čeks.',
+        cat_Pārtika: 'Pārtika', cat_Veselība: 'Veselība', cat_Autoserviss: 'Autoserviss', cat_Izklaide: 'Izklaide',
+        cat_Neveselīgais: 'Neveselīgais', cat_Drēbes: 'Drēbes', cat_Elektronika: 'Elektronika', cat_Būvmateriāli: 'Būvmateriāli',
+        cat_Furnitūra: 'Furnitūra', cat_Rotaļlietas: 'Rotaļlietas', cat_Dārglietas: 'Dārglietas'
+      },
+      en: {
+        btnCash: '💵 + Cash', scanCardTitle: '📸 Receipt Scanner', manualStoreLabel: 'Store (optional — type manually if OCR misses it)',
+        storePlaceholder: 'e.g., Maxima, Rimi, Lidl, DEPO...', btnCamera: '📷 Take photo', btnGallery: '🖼️ Choose image',
+        aiAnalyzing: 'Gemini AI analyzing receipt...', dropTitle: 'Tap to capture receipt', dropSub: 'Close up and without shadows for best accuracy',
+        btnRerunOCR: '🔄 Rerun OCR', btnClear: '🗑️ Clear', rawTextLabel: 'Recognized / pasted receipt text', btnAnalyzeText: 'Analyze text',
+        rawTextPlaceholder: 'OCR text will appear here, or paste manually...', reviewCardTitle: '📝 Review & Save',
+        lblStore: 'Store', lblDate: 'Date', lblItems: 'Line items (11 categories)', btnAddRow: '+ Add row',
+        lblTotalReserve: 'Receipt total, € (fallback if no items)', lblSum: 'Total', btnSaveReceipt: '💾 Save receipt',
+        periodAll: 'All', periodMonth: 'This month', periodWeek: 'Last 7 days', periodCustom: '📅 Custom range',
+        lblFrom: 'From date', lblTo: 'To date', kpiTotal: 'Total spent', kpiCount: 'Receipts', kpiAvg: 'Average', kpiTop: 'Top category',
+        catCardTitle: '📊 11 Spending Categories', autoSplit: 'Automatic split', storesCardTitle: '🏪 Stores', storesBySum: 'By amount spent',
+        historyTitle: '🧾 Saved Receipts', searchPlaceholder: 'Search store or item...', allCategories: 'All categories',
+        budgetsTitle: '💰 Monthly Budgets (11 categories)', budgetsLegend: 'Green <80% • Yellow 80–99% • Red ≥100%', lblMonthlyLimit: 'Monthly limit (€)',
+        navScan: 'Scan', navDash: 'Overview', navHistory: 'Receipts', navBudgets: 'Budgets',
+        cashModalTitle: '💵 Quick Cash Entry', lblDesc: 'Description / place', lblAmount: 'Amount, €', lblSection: 'Category',
+        btnCancel: 'Cancel', btnSave: 'Save', btnEdit: '✏️ Edit', btnDelete: '🗑️ Delete', itemPlaceholder: 'Item name',
+        noReceipts: 'No saved receipts yet.', noReceiptsFound: 'No receipts found.',
+        cat_Pārtika: 'Food', cat_Veselība: 'Health', cat_Autoserviss: 'Auto Service', cat_Izklaide: 'Entertainment',
+        cat_Neveselīgais: 'Unhealthy (18+)', cat_Drēbes: 'Clothing', cat_Elektronika: 'Electronics', cat_Būvmateriāli: 'Building materials',
+        cat_Furnitūra: 'Furniture', cat_Rotaļlietas: 'Toys', cat_Dārglietas: 'Jewelry'
+      },
+      lt: {
+        btnCash: '💵 + Grynieji', navScan: 'Skenuoti', navDash: 'Apžvalga', navHistory: 'Čekiai', navBudgets: 'Biudžetas',
+        scanCardTitle: '📸 Čekio skenavimas', btnCamera: '📷 Fotografuoti', btnGallery: '🖼️ Pasirinkti', btnSaveReceipt: '💾 Išsaugoti čekį',
+        kpiTotal: 'Iš viso išleista', kpiCount: 'Čekių skaičius', kpiAvg: 'Vidutinis čekis', kpiTop: 'Top kategorija',
+        cat_Pārtika: 'Maistas', cat_Veselība: 'Sveikata', cat_Autoserviss: 'Autoservisas', cat_Izklaide: 'Pramogos',
+        cat_Neveselīgais: 'Nesveikas (18+)', cat_Drēbes: 'Drabužiai', cat_Elektronika: 'Elektronika', cat_Būvmateriāli: 'Statybinės medž.',
+        cat_Furnitūra: 'Baldai', cat_Rotaļlietas: 'Žaislai', cat_Dārglietas: 'Papuošalai'
+      },
+      et: {
+        btnCash: '💵 + Sularaha', navScan: 'Skanni', navDash: 'Ülevaade', navHistory: 'Tšekid', navBudgets: 'Eelarve',
+        scanCardTitle: '📸 Tšeki skannimine', btnCamera: '📷 Pildista', btnGallery: '🖼️ Vali pilt', btnSaveReceipt: '💾 Salvesta tšekk',
+        kpiTotal: 'Kokku kulutatud', kpiCount: 'Tšekkide arv', kpiAvg: 'Keskmine tšekk', kpiTop: 'Top kategooria',
+        cat_Pārtika: 'Toit', cat_Veselība: 'Tervis', cat_Autoserviss: 'Autoteenindus', cat_Izklaide: 'Meelelahutus',
+        cat_Neveselīgais: 'Ebatervislik (18+)', cat_Drēbes: 'Riided', cat_Elektronika: 'Elektroonika', cat_Būvmateriāli: 'Ehitusmaterjalid',
+        cat_Furnitūra: 'Mööbel', cat_Rotaļlietas: 'Mänguasjad', cat_Dārglietas: 'Ehted'
+      },
+      de: {
+        btnCash: '💵 + Bargeld', navScan: 'Scannen', navDash: 'Übersicht', navHistory: 'Belege', navBudgets: 'Budgets',
+        scanCardTitle: '📸 Beleg scannen', btnCamera: '📷 Fotografieren', btnGallery: '🖼️ Auswählen', btnSaveReceipt: '💾 Beleg speichern',
+        kpiTotal: 'Gesamt', kpiCount: 'Belege', kpiAvg: 'Durchschnitt', kpiTop: 'Top-Kategorie',
+        cat_Pārtika: 'Lebensmittel', cat_Veselība: 'Gesundheit', cat_Autoserviss: 'Autoservice', cat_Izklaide: 'Unterhaltung',
+        cat_Neveselīgais: 'Ungesund (18+)', cat_Drēbes: 'Kleidung', cat_Elektronika: 'Elektronik', cat_Būvmateriāli: 'Baumaterial',
+        cat_Furnitūra: 'Möbel', cat_Rotaļlietas: 'Spielzeug', cat_Dārglietas: 'Schmuck'
+      },
+      fr: {
+        btnCash: '💵 + Espèces', navScan: 'Scanner', navDash: 'Aperçu', navHistory: 'Reçus', navBudgets: 'Budgets',
+        scanCardTitle: '📸 Scanner un reçu', btnCamera: '📷 Photo', btnGallery: '🖼️ Choisir', btnSaveReceipt: '💾 Enregistrer',
+        cat_Pārtika: 'Alimentation', cat_Veselība: 'Santé', cat_Autoserviss: 'Garage auto', cat_Izklaide: 'Loisirs',
+        cat_Neveselīgais: 'Malsain (18+)', cat_Drēbes: 'Vêtements', cat_Elektronika: 'Électronique', cat_Būvmateriāli: 'Matériaux',
+        cat_Furnitūra: 'Meubles', cat_Rotaļlietas: 'Jouets', cat_Dārglietas: 'Bijoux'
+      },
+      es: {
+        btnCash: '💵 + Efectivo', navScan: 'Escanear', navDash: 'Resumen', navHistory: 'Recibos', navBudgets: 'Presupuestos',
+        scanCardTitle: '📸 Escanear recibo', btnCamera: '📷 Foto', btnGallery: '🖼️ Elegir', btnSaveReceipt: '💾 Guardar recibo',
+        cat_Pārtika: 'Alimentación', cat_Veselība: 'Salud', cat_Autoserviss: 'Taller auto', cat_Izklaide: 'Ocio',
+        cat_Neveselīgais: 'No saludable', cat_Drēbes: 'Ropa', cat_Elektronika: 'Electrónica', cat_Būvmateriāli: 'Construcción',
+        cat_Furnitūra: 'Muebles', cat_Rotaļlietas: 'Juguetes', cat_Dārglietas: 'Joyería'
+      },
+      it: {
+        btnCash: '💵 + Contanti', navScan: 'Scansiona', navDash: 'Panoramica', navHistory: 'Scontrini', navBudgets: 'Budget',
+        cat_Pārtika: 'Alimentari', cat_Veselība: 'Salute', cat_Autoserviss: 'Autofficina', cat_Izklaide: 'Intrattenimento',
+        cat_Neveselīgais: 'Non sano (18+)', cat_Drēbes: 'Abbigliamento', cat_Elektronika: 'Elettronica', cat_Būvmateriāli: 'Edilizia',
+        cat_Furnitūra: 'Mobili', cat_Rotaļlietas: 'Giocattoli', cat_Dārglietas: 'Gioielli'
+      },
+      pt: {
+        btnCash: '💵 + Dinheiro', navScan: 'Digitalizar', navDash: 'Resumo', navHistory: 'Recibos', navBudgets: 'Orçamentos',
+        cat_Pārtika: 'Alimentação', cat_Veselība: 'Saúde', cat_Autoserviss: 'Oficina auto', cat_Izklaide: 'Lazer',
+        cat_Neveselīgais: 'Não saudável', cat_Drēbes: 'Roupa', cat_Elektronika: 'Eletrónica', cat_Būvmateriāli: 'Construção',
+        cat_Furnitūra: 'Móveis', cat_Rotaļlietas: 'Brinquedos', cat_Dārglietas: 'Joias'
+      },
+      pl: {
+        btnCash: '💵 + Gotówka', navScan: 'Skanuj', navDash: 'Przegląd', navHistory: 'Paragony', navBudgets: 'Budżety',
+        cat_Pārtika: 'Żywność', cat_Veselība: 'Zdrowie', cat_Autoserviss: 'Serwis auto', cat_Izklaide: 'Rozrywka',
+        cat_Neveselīgais: 'Niezdrowe (18+)', cat_Drēbes: 'Odzież', cat_Elektronika: 'Elektronika', cat_Būvmateriāli: 'Budowlane',
+        cat_Furnitūra: 'Meble', cat_Rotaļlietas: 'Zabawki', cat_Dārglietas: 'Biżuteria'
+      },
+      ru: {
+        btnCash: '💵 + Наличные', navScan: 'Скан', navDash: 'Обзор', navHistory: 'Чеки', navBudgets: 'Бюджеты',
+        scanCardTitle: '📸 Сканирование чека', btnCamera: '📷 Фото', btnGallery: '🖼️ Выбрать', btnSaveReceipt: '💾 Сохранить чек',
+        kpiTotal: 'Всего потрачено', kpiCount: 'Чеков', kpiAvg: 'Средний чек', kpiTop: 'Топ раздел',
+        cat_Pārtika: 'Продукты', cat_Veselība: 'Здоровье', cat_Autoserviss: 'Автосервис', cat_Izklaide: 'Развлечения',
+        cat_Neveselīgais: 'Вредное (18+)', cat_Drēbes: 'Одежда', cat_Elektronika: 'Электроника', cat_Būvmateriāli: 'Стройматериалы',
+        cat_Furnitūra: 'Мебель', cat_Rotaļlietas: 'Игрушки', cat_Dārglietas: 'Украшения'
+      },
+      uk: {
+        btnCash: '💵 + Готівка', navScan: 'Скан', navDash: 'Огляд', navHistory: 'Чеки', navBudgets: 'Бюджети',
+        scanCardTitle: '📸 Сканування чека', btnCamera: '📷 Фото', btnGallery: '🖼️ Вибрати', btnSaveReceipt: '💾 Зберегти чек',
+        cat_Pārtika: 'Продукти', cat_Veselība: 'Здоров’я', cat_Autoserviss: 'Автосервіс', cat_Izklaide: 'Розваги',
+        cat_Neveselīgais: 'Шкідливе (18+)', cat_Drēbes: 'Одяг', cat_Elektronika: 'Електроніка', cat_Būvmateriāli: 'Будматеріали',
+        cat_Furnitūra: 'Меблі', cat_Rotaļlietas: 'Іграшки', cat_Dārglietas: 'Прикраси'
+      },
+      nl: {
+        btnCash: '💵 + Contant', navScan: 'Scannen', navDash: 'Overzicht', navHistory: 'Bonnen', navBudgets: 'Budgetten',
+        cat_Pārtika: 'Voeding', cat_Veselība: 'Gezondheid', cat_Autoserviss: 'Autoservice', cat_Izklaide: 'Entertainment',
+        cat_Neveselīgais: 'Ongezond (18+)', cat_Drēbes: 'Kleding', cat_Elektronika: 'Elektronica', cat_Būvmateriāli: 'Bouwmateriaal',
+        cat_Furnitūra: 'Meubels', cat_Rotaļlietas: 'Speelgoed', cat_Dārglietas: 'Sieraden'
+      },
+      sv: {
+        btnCash: '💵 + Kontant', navScan: 'Skanna', navDash: 'Översikt', navHistory: 'Kvitton', navBudgets: 'Budgetar',
+        cat_Pārtika: 'Mat', cat_Veselība: 'Hälsa', cat_Autoserviss: 'Bilservice', cat_Izklaide: 'Nöje',
+        cat_Neveselīgais: 'Ohälsosamt (18+)', cat_Drēbes: 'Kläder', cat_Elektronika: 'Elektronik', cat_Būvmateriāli: 'Byggmaterial',
+        cat_Furnitūra: 'Möbler', cat_Rotaļlietas: 'Leksaker', cat_Dārglietas: 'Smycken'
+      },
+      fi: {
+        btnCash: '💵 + Käteinen', navScan: 'Skannaa', navDash: 'Yleiskatsaus', navHistory: 'Kuitit', navBudgets: 'Budjetit',
+        cat_Pārtika: 'Ruoka', cat_Veselība: 'Terveys', cat_Autoserviss: 'Autohuolto', cat_Izklaide: 'Viihde',
+        cat_Neveselīgais: 'Epäterveellinen', cat_Drēbes: 'Vaatteet', cat_Elektronika: 'Elektroniikka', cat_Būvmateriāli: 'Rakennusmat.',
+        cat_Furnitūra: 'Huonekalut', cat_Rotaļlietas: 'Lelut', cat_Dārglietas: 'Korut'
+      },
+      tr: {
+        btnCash: '💵 + Nakit', navScan: 'Tara', navDash: 'Özet', navHistory: 'Fişler', navBudgets: 'Bütçeler',
+        cat_Pārtika: 'Gıda', cat_Veselība: 'Sağlık', cat_Autoserviss: 'Oto servis', cat_Izklaide: 'Eğlence',
+        cat_Neveselīgais: 'Sağlıksız (18+)', cat_Drēbes: 'Giyim', cat_Elektronika: 'Elektronik', cat_Būvmateriāli: 'Yapı malz.',
+        cat_Furnitūra: 'Mobilya', cat_Rotaļlietas: 'Oyuncak', cat_Dārglietas: 'Mücevher'
+      },
+      ar: {
+        btnCash: '💵 + نقداً', navScan: 'مسح', navDash: 'نظرة عامة', navHistory: 'الإيصالات', navBudgets: 'الميزانية',
+        cat_Pārtika: 'الطعام', cat_Veselība: 'الصحة', cat_Autoserviss: 'صيانة السيارات', cat_Izklaide: 'الترفيه',
+        cat_Neveselīgais: 'غير صحي (18+)', cat_Drēbes: 'الملابس', cat_Elektronika: 'الإلكترونيات', cat_Būvmateriāli: 'مواد البناء',
+        cat_Furnitūra: 'الأثاث', cat_Rotaļlietas: 'الألعاب', cat_Dārglietas: 'المجوهرات'
+      },
+      zh: {
+        btnCash: '💵 + 现金', navScan: '扫描', navDash: '概览', navHistory: '小票', navBudgets: '预算',
+        cat_Pārtika: '食品', cat_Veselība: '健康', cat_Autoserviss: '汽车服务', cat_Izklaide: '娱乐',
+        cat_Neveselīgais: '不健康 (18+)', cat_Drēbes: '服装', cat_Elektronika: '电子产品', cat_Būvmateriāli: '建材',
+        cat_Furnitūra: '家具', cat_Rotaļlietas: '玩具', cat_Dārglietas: '珠宝'
+      },
+      ja: {
+        btnCash: '💵 + 現金', navScan: 'スキャン', navDash: '概要', navHistory: 'レシート', navBudgets: '予算',
+        cat_Pārtika: '食料品', cat_Veselība: '健康', cat_Autoserviss: '自動車整備', cat_Izklaide: '娯楽',
+        cat_Neveselīgais: '嗜好品 (18+)', cat_Drēbes: '衣類', cat_Elektronika: '家電', cat_Būvmateriāli: '建材',
+        cat_Furnitūra: '家具', cat_Rotaļlietas: 'おもちゃ', cat_Dārglietas: '宝石'
+      },
+      ko: {
+        btnCash: '💵 + 현금', navScan: '스캔', navDash: '요약', navHistory: '영수증', navBudgets: '예산',
+        cat_Pārtika: '식료품', cat_Veselība: '건강', cat_Autoserviss: '자동차 정비', cat_Izklaide: '엔터테인먼트',
+        cat_Neveselīgais: '유해품 (18+)', cat_Drēbes: '의류', cat_Elektronika: '전자제품', cat_Būvmateriāli: '건축자재',
+        cat_Furnitūra: '가구', cat_Rotaļlietas: '장난감', cat_Dārglietas: '보석'
+      }
+    };
+
+    function t(key) {
+      const d = I18N[currentLang] || I18N.lv;
+      if (d[key] !== undefined) return d[key];
+      if (I18N.en[key] !== undefined) return I18N.en[key];
+      return I18N.lv[key] !== undefined ? I18N.lv[key] : key;
+    }
+
+    function catLabel(c) { return t('cat_' + c); }
+
+    function applyTranslations() {
+      const langObj = LANGUAGES.find(l => l.code === currentLang) || LANGUAGES[0];
+      document.documentElement.lang = langObj.code;
+      document.documentElement.dir = langObj.dir || 'ltr';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
+      });
+
+      const catSel = document.getElementById('history-cat-filter');
+      if (catSel) {
+        const prev = catSel.value || 'all';
+        catSel.innerHTML = `<option value="all">${t('allCategories')}</option>` + CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${catLabel(c)}</option>`).join('');
+        catSel.value = [...catSel.options].some(o => o.value === prev) ? prev : 'all';
+      }
+
+      document.querySelectorAll('#form-items-container .item-row').forEach(r => {
+        const sel = r.querySelector('.item-cat');
+        if (sel) {
+          const v = sel.value;
+          sel.innerHTML = CATEGORIES.map(c => `<option value="${c}" ${c === v ? 'selected' : ''}>${CAT_ICONS[c]} ${catLabel(c)}</option>`).join('');
+        }
+        const inp = r.querySelector('.item-name');
+        if (inp) inp.setAttribute('placeholder', t('itemPlaceholder'));
+      });
+    }
 
     // ==================== 11 CATEGORIES ====================
     const CATEGORIES = [
-      'Pārtika',
-      'Veselība',
-      'Autoserviss',
-      'Izklaide',
-      'Neveselīgais',
-      'Drēbes',
-      'Elektronika',
-      'Būvmateriāli',
-      'Furnitūra',
-      'Rotaļlietas',
-      'Dārglietas'
+      'Pārtika', 'Veselība', 'Autoserviss', 'Izklaide', 'Neveselīgais',
+      'Drēbes', 'Elektronika', 'Būvmateriāli', 'Furnitūra', 'Rotaļlietas', 'Dārglietas'
     ];
 
     const CAT_COLORS = {
-      'Pārtika': '#10B981',
-      'Veselība': '#06B6D4',
-      'Autoserviss': '#F97316',
-      'Izklaide': '#8B5CF6',
-      'Neveselīgais': '#F43F5E',
-      'Drēbes': '#EC4899',
-      'Elektronika': '#3B82F6',
-      'Būvmateriāli': '#A8A29E',
-      'Furnitūra': '#14B8A6',
-      'Rotaļlietas': '#F59E0B',
-      'Dārglietas': '#EAB308'
+      'Pārtika': '#10B981', 'Veselība': '#06B6D4', 'Autoserviss': '#F97316', 'Izklaide': '#8B5CF6',
+      'Neveselīgais': '#F43F5E', 'Drēbes': '#EC4899', 'Elektronika': '#3B82F6', 'Būvmateriāli': '#A8A29E',
+      'Furnitūra': '#14B8A6', 'Rotaļlietas': '#F59E0B', 'Dārglietas': '#EAB308'
     };
 
     const CAT_ICONS = {
-      'Pārtika': '🛒',
-      'Veselība': '💊',
-      'Autoserviss': '🚗',
-      'Izklaide': '🎫',
-      'Neveselīgais': '🍺',
-      'Drēbes': '👕',
-      'Elektronika': '💻',
-      'Būvmateriāli': '🧱',
-      'Furnitūra': '🛋️',
-      'Rotaļlietas': '🧸',
-      'Dārglietas': '💍'
+      'Pārtika': '🛒', 'Veselība': '💊', 'Autoserviss': '🚗', 'Izklaide': '🎫',
+      'Neveselīgais': '🍺', 'Drēbes': '👕', 'Elektronika': '💻', 'Būvmateriāli': '🧱',
+      'Furnitūra': '🛋️', 'Rotaļlietas': '🧸', 'Dārglietas': '💍'
     };
 
     const DEFAULT_BUDGETS = {
-      'Pārtika': 300,
-      'Veselība': 60,
-      'Autoserviss': 200,
-      'Izklaide': 80,
-      'Neveselīgais': 50,
-      'Drēbes': 120,
-      'Elektronika': 100,
-      'Būvmateriāli': 150,
-      'Furnitūra': 200,
-      'Rotaļlietas': 60,
-      'Dārglietas': 100
+      'Pārtika': 300, 'Veselība': 60, 'Autoserviss': 200, 'Izklaide': 80,
+      'Neveselīgais': 50, 'Drēbes': 120, 'Elektronika': 100, 'Būvmateriāli': 150,
+      'Furnitūra': 200, 'Rotaļlietas': 60, 'Dārglietas': 100
     };
 
     // ==================== STATE ====================
@@ -586,7 +757,11 @@
     function setLanguage(code) {
       currentLang = code;
       persist();
-      showToast('Valoda nomainīta: ' + (LANGUAGES.find(l => l.code === code)?.name || code));
+      applyTranslations();
+      renderDashboard();
+      renderHistory();
+      renderBudgets();
+      showToast((LANGUAGES.find(l => l.code === code)?.flag || '') + ' ' + (LANGUAGES.find(l => l.code === code)?.name || code));
     }
 
     // ==================== NAVIGATION ====================
@@ -621,78 +796,45 @@
       renderDashboard();
     }
 
-    // ==================== CATEGORY GUESSER (11 SECTIONS) ====================
+    // ==================== CATEGORY & STORE GUESSER ====================
     function guessCategory(name) {
       const n = String(name || '').toLowerCase();
-
-      // 1. Dārglietas
-      if (/(gredzen|kaklarot|auskar|rokassprādz|rokasspradz|pulksten|zelta|sudraba|briljant|dimant|kulon|ķēdīt|kedit|juvelier|given|gold|silver|watch|ring|necklace|bracelet|earring)/i.test(n)) {
-        return 'Dārglietas';
-      }
-      // 2. Rotaļlietas
-      if (/(rotaļ|rotal|plīš|plis|lācīt|lacit|lego|catan|spēl|spel|puzl|garāž|garaz|teansterz|lell|mašīnīt|masinit|bērnu\s*mantiņ|toy|plush|game)/i.test(n)) {
-        return 'Rotaļlietas';
-      }
-      // 3. Furnitūra
-      if (/(skap|plaukt|kumod|gult|matrac|dīvān|divan|krēsl|kresl|gald|vann|izlietn|duš|dus|tualet|spogul|lamp|aizkar|paklāj|paklaj|jysk|ikea|furniture|sofa|cabinet)/i.test(n)) {
-        return 'Furnitūra';
-      }
-      // 4. Būvmateriāli
-      if (/(ķieģel|kiegel|cement|ģips|gips|krās|kras|laka|skrūv|skruv|nagl|urbj|flīz|fliz|lamināt|laminat|reģips|regips|putas|silikons|depo|k\s*senukai|kurši|kursi|tapet|caurul|kokmateriāl|dēļ|del)/i.test(n)) {
-        return 'Būvmateriāli';
-      }
-      // 5. Neveselīgais (alkohols, cigaretes, enerģijas dzērieni, 18+)
-      if (/(visk|whisk|likier|baile|ba1le|jack\s*daniel|malib|šņab|snab|vodk|alus|beer|vīn|vin|wine|sidr|džin|dzin|rums|rum|konjak|brend|tekil|šampan|sampan|prosecc|cigaret|tabak|vape|iqos|heets|red\s*bull|monster|dynamit|0[.,][57]\s*l|[1-4]\d\s*%|18\+)/i.test(n)) {
-        return 'Neveselīgais';
-      }
-      // 6. Drēbes
-      if (/(čīb|cib|apav|zābak|zabak|kurp|krosen|jak|krekls|t-krekls|bikses|džins|dzins|kleit|svārk|svark|zeķ|zek|veļ|vel|šall|sall|cepur|cimd|seven\s*lenon|zara|h&m|reserved|sinsay)/i.test(n)) {
-        return 'Drēbes';
-      }
-      // 7. Elektronika
-      if (/(usb|kabel|lādēt|ladet|austiņ|austin|telef|iphone|samsung|dator|pele|klaviat|powerbank|tv|televiz|baterij|lampiņ|led\s*spuldz|1a\.lv|euronics|rd\s*electronics|tet)/i.test(n)) {
-        return 'Elektronika';
-      }
-      // 8. Veselība
-      if (/(aptiek|benu|mēness|meness|euroaptiek|vitamīn|vitamin|magnij|ibumet|paracetamol|zāl|zal|plākster|plakster|termometr|ārst|arst|zobārst|zobarst|medicīn|medicin)/i.test(n)) {
-        return 'Veselība';
-      }
-      // 9. Autoserviss
-      if (/(degviel|benzīn|benzin|dīzel|dizel|circle\s*k|viada|neste|virši|virsi|eļļ|ell|riep|filtr|mazgāšan|mazgasan|autoserviss|servis|remont|bremz|akumulat)/i.test(n)) {
-        return 'Autoserviss';
-      }
-      // 10. Izklaide (koncerti, sports, pasākumi, kino, teātris)
-      if (/(koncert|biļet|bilet|festivāl|festival|sports|spēles\s*biļet|hokej|basketbol|futbol|kino|forum\s*cinemas|apollo\s*kino|teātr|teatr|opera|izstād|izstad|muzej|akvapark|pārgāj|pargaj|pasākum|pasakum)/i.test(n)) {
-        return 'Izklaide';
-      }
-      // 11. Pārtika (noklusējums)
+      if (/(gredzen|kaklarot|auskar|rokassprādz|rokasspradz|pulksten|zelta|sudraba|briljant|dimant|kulon|ķēdīt|kedit|juvelier|given|gold|silver|watch|ring|necklace|bracelet|earring)/i.test(n)) return 'Dārglietas';
+      if (/(rotaļ|rotal|plīš|plis|lācīt|lacit|lego|catan|spēl|spel|puzl|garāž|garaz|teansterz|lell|mašīnīt|masinit|bērnu\s*mantiņ|toy|plush|game)/i.test(n)) return 'Rotaļlietas';
+      if (/(skap|plaukt|kumod|gult|matrac|dīvān|divan|krēsl|kresl|gald|vann|izlietn|duš|dus|tualet|spogul|lamp|aizkar|paklāj|paklaj|jysk|ikea|furniture|sofa|cabinet)/i.test(n)) return 'Furnitūra';
+      if (/(ķieģel|kiegel|cement|ģips|gips|krās|kras|laka|skrūv|skruv|nagl|urbj|flīz|fliz|lamināt|laminat|reģips|regips|putas|silikons|depo|k\s*senukai|kurši|kursi|tapet|caurul|kokmateriāl|dēļ|del)/i.test(n)) return 'Būvmateriāli';
+      if (/(visk|whisk|likier|baile|ba1le|jack\s*daniel|malib|šņab|snab|vodk|alus|beer|vīn|vin|wine|sidr|džin|dzin|rums|rum|konjak|brend|tekil|šampan|sampan|prosecc|cigaret|tabak|vape|iqos|heets|red\s*bull|monster|dynamit|0[.,][57]\s*l|[1-4]\d\s*%|18\+)/i.test(n)) return 'Neveselīgais';
+      if (/(čīb|cib|apav|zābak|zabak|kurp|krosen|jak|krekls|t-krekls|bikses|džins|dzins|kleit|svārk|svark|zeķ|zek|veļ|vel|šall|sall|cepur|cimd|seven\s*lenon|zara|h&m|reserved|sinsay)/i.test(n)) return 'Drēbes';
+      if (/(usb|kabel|lādēt|ladet|austiņ|austin|telef|iphone|samsung|dator|pele|klaviat|powerbank|tv|televiz|baterij|lampiņ|led\s*spuldz|1a\.lv|euronics|rd\s*electronics|tet)/i.test(n)) return 'Elektronika';
+      if (/(aptiek|benu|mēness|meness|euroaptiek|vitamīn|vitamin|magnij|ibumet|paracetamol|zāl|zal|plākster|plakster|termometr|ārst|arst|zobārst|zobarst|medicīn|medicin)/i.test(n)) return 'Veselība';
+      if (/(degviel|benzīn|benzin|dīzel|dizel|circle\s*k|viada|neste|virši|virsi|eļļ|ell|riep|filtr|mazgāšan|mazgasan|autoserviss|servis|remont|bremz|akumulat)/i.test(n)) return 'Autoserviss';
+      if (/(koncert|biļet|bilet|festivāl|festival|sports|spēles\s*biļet|hokej|basketbol|futbol|kino|forum\s*cinemas|apollo\s*kino|teātr|teatr|opera|izstād|izstad|muzej|akvapark|pārgāj|pargaj|pasākum|pasakum)/i.test(n)) return 'Izklaide';
       return 'Pārtika';
     }
 
-    // ==================== STORE GUESSER ====================
     function guessStore(text) {
-      const t = text.toLowerCase();
-      if (/maxima/.test(t)) return 'Maxima';
-      if (/rimi/.test(t)) return 'Rimi';
-      if (/lidl/.test(t)) return 'Lidl';
-      if (/elvi/.test(t)) return 'Elvi';
-      if (/top!/.test(t)) return 'Top!';
-      if (/mego/.test(t)) return 'Mego';
-      if (/depo/.test(t)) return 'DEPO';
-      if (/senukai/.test(t)) return 'K Senukai';
-      if (/kurši|kursi/.test(t)) return 'Kurši';
-      if (/circle\s*k/.test(t)) return 'Circle K';
-      if (/viada/.test(t)) return 'Viada';
-      if (/neste/.test(t)) return 'Neste';
-      if (/virši|virsi/.test(t)) return 'Virši';
-      if (/benu/.test(t)) return 'BENU Aptieka';
-      if (/mēness\s*aptieka|meness/.test(t)) return 'Mēness Aptieka';
-      if (/jysk/.test(t)) return 'JYSK';
-      if (/ikea/.test(t)) return 'IKEA';
+      const s = text.toLowerCase();
+      if (/maxima/.test(s)) return 'Maxima';
+      if (/rimi/.test(s)) return 'Rimi';
+      if (/lidl/.test(s)) return 'Lidl';
+      if (/elvi/.test(s)) return 'Elvi';
+      if (/top!/.test(s)) return 'Top!';
+      if (/mego/.test(s)) return 'Mego';
+      if (/depo/.test(s)) return 'DEPO';
+      if (/senukai/.test(s)) return 'K Senukai';
+      if (/kurši|kursi/.test(s)) return 'Kurši';
+      if (/circle\s*k/.test(s)) return 'Circle K';
+      if (/viada/.test(s)) return 'Viada';
+      if (/neste/.test(s)) return 'Neste';
+      if (/virši|virsi/.test(s)) return 'Virši';
+      if (/benu/.test(s)) return 'BENU Aptieka';
+      if (/mēness\s*aptieka|meness/.test(s)) return 'Mēness Aptieka';
+      if (/jysk/.test(s)) return 'JYSK';
+      if (/ikea/.test(s)) return 'IKEA';
       return 'Cits';
     }
 
-    // ==================== IMAGE TO BASE64 + PREPROCESS ====================
+    // ==================== IMAGE HELPERS ====================
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -737,20 +879,13 @@
         ? AI_PROXY_URL
         : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
-      const prompt = `Izanalizē šo veikala čeka attēlu.
+      const prompt = `Izanalizē šo veikala čeka attēlu (tas var būt jebkurā valodā!).
 Atgriez TIKAI JSON objektu pēc šādas shēmas:
-- store: veikala nosaukums (piem. "Maxima", "Rimi", "DEPO", "Lidl", "Cits")
+- store: veikala nosaukums
 - date: datums YYYY-MM-DD formātā
 - total: gala summa APMAKSAI (skaitlis ar punktu, nevis bez atlaides!)
-- items: masīvs ar KATRU nopirkto preci atsevišķi (ar jau atņemtu atlaidi, ja precei ir atlaide!). Nekad neapvieno vairākas preces kopā. Katrai precei: { name, price, category }.
-Atļautās kategorijas (izvēlies precīzāko): ${CATEGORIES.join(', ')}.
-Noteikumi:
-- Alkohols, cigaretes, enerģijas dzērieni -> "Neveselīgais"
-- Koncerti, sporta spēles, kino, teātris, pasākumi -> "Izklaide"
-- Rotaļlietas, plīša lācīši, galda spēles, Lego -> "Rotaļlietas"
-- Gredzeni, kaklarotas, auskari, rokassprādzes, pulksteņi, zelts, sudrabs -> "Dārglietas"
-- Skapji, plaukti, kumodes, gultas, vannas, izlietnes, mēbeles -> "Furnitūra"
-- Būvmateriāli, instrumenti, krāsas, flīzes -> "Būvmateriāli"`;
+- items: masīvs ar KATRU nopirkto preci atsevišķi (ar jau atņemtu atlaidi, ja precei ir atlaide!). Katrai precei: { name, price, category }.
+Atļautās kategorijas (izmanto tieši šīs atslēgas): ${CATEGORIES.join(', ')}.`;
 
       const payload = {
         contents: [{
@@ -798,15 +933,14 @@ Noteikumi:
       return JSON.parse(text);
     }
 
-    // ==================== ROBUST OCR TEXT PARSER ====================
+    // ==================== OCR PARSER ====================
     function parseReceiptText(rawText) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const store = guessStore(rawText);
-
       let detectedTotal = null;
       const totalPatterns = [
-        /(?:summa\s*apmaksai|apmaksai|apm\.?|kopa\s*apmaksai|kop[aā]\s*eur)\D{0,18}(\d{1,5}[.,]\d{2})/i,
-        /(?:bankas\s*karte|karte|card|a\s*ankas\s*karte)\D{0,25}(\d{1,5}[.,]\d{2})/i,
+        /(?:summa\s*apmaksai|apmaksai|total|kopa\s*apmaksai|kop[aā]\s*eur)\D{0,18}(\d{1,5}[.,]\d{2})/i,
+        /(?:bankas\s*karte|karte|card)\D{0,25}(\d{1,5}[.,]\d{2})/i,
         /(?:eur)\s*[:=]?\s*(\d{1,5}[.,]\d{2})/i
       ];
       for (const pat of totalPatterns) {
@@ -817,8 +951,8 @@ Noteikumi:
         }
       }
 
-      const stopItemsRegex = /(summa\s*bez\s*atlaid|bez\s*atlaides|apmaksai|bankas\s*karte|a\s*ankas\s*karte|toapksa|paldies\s*karte|tavs\s*ietaup|taus\s*tetaupt|ietaup[īi]jum|vecums\s*noteikts|skaidra\s*nauda|atlikums\s*eur|pvn\s*\d+%)/i;
-      const noiseRegex = /(sia\s|re[gģ]\.?\s*nr|pvn\s*re|kase\s*nr|čeka\s*nr|ceka\s*nr|sas\s*nr|adrese|tālrun|talrun|gatve|iela\s*\d|riga|rīga|paldies\s*par|uz\s*redz|www\.|https?:|gn\s*ill|nin0|n1n0)/i;
+      const stopItemsRegex = /(summa\s*bez\s*atlaid|bez\s*atlaides|apmaksai|bankas\s*karte|paldies\s*karte|ietaup[īi]jum|skaidra\s*nauda|atlikums\s*eur|pvn\s*\d+%)/i;
+      const noiseRegex = /(sia\s|re[gģ]\.?\s*nr|pvn\s*re|kase\s*nr|čeka\s*nr|adrese|tālrun|iela\s*\d|paldies\s*par|www\.|https?:)/i;
       const qtyLineRegex = /^\s*\d+[.,]?\d*\s*[xX×kK*+]\s*\d+/i;
       const discountLineRegex = /(atlaid|atlaide|atlaidi|cena\s*ar\s*atlaid|-\s*\d{1,4}[.,]\d{2})/i;
       const anyPriceRegex = /(\d{1,4}[.,]\d{2})/g;
@@ -829,22 +963,13 @@ Noteikumi:
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-
-        if (stopItemsRegex.test(line)) {
-          reachedSummary = true;
-          continue;
-        }
-        if (reachedSummary) continue;
-        if (noiseRegex.test(line)) continue;
+        if (stopItemsRegex.test(line)) { reachedSummary = true; continue; }
+        if (reachedSummary || noiseRegex.test(line)) continue;
 
         if (discountLineRegex.test(line)) {
           const discPriceMatches = [...line.matchAll(/(\d{1,4}[.,]\d{2})/g)].map(m => parseFloat(m[1].replace(',', '.')));
-          const hasDiscountedPrice = /cena\s*(?:ar|or)\s*atlaid/i.test(line) || /atlaidi\s*\d/i.test(line);
-          if (hasDiscountedPrice && discPriceMatches.length > 0 && items.length > 0) {
-            items[items.length - 1].price = discPriceMatches[0];
-          } else if (discPriceMatches.length > 0 && items.length > 0 && /-\s*\d+[.,]\d{2}/.test(line)) {
-            const discVal = discPriceMatches[discPriceMatches.length - 1];
-            const nextPrice = items[items.length - 1].price - discVal;
+          if (discPriceMatches.length > 0 && items.length > 0 && /-\s*\d+[.,]\d{2}/.test(line)) {
+            const nextPrice = items[items.length - 1].price - discPriceMatches[discPriceMatches.length - 1];
             if (nextPrice >= 0.01) items[items.length - 1].price = Number(nextPrice.toFixed(2));
           }
           continue;
@@ -856,24 +981,12 @@ Noteikumi:
           const priceVal = parseFloat(lastMatch[1].replace(',', '.'));
           if (priceVal <= 0 || priceVal > 3000) continue;
 
-          let name = '';
-          if (qtyLineRegex.test(line) || /^\s*\d+[.,]\d{2}/.test(line)) {
-            name = pendingName || line.replace(/\s+[A-Z]\s*$/, '').trim();
-            pendingName = '';
-          } else {
-            name = line.slice(0, lastMatch.index).replace(/[|;:,.\-_*]+$/, '').trim();
-            if (name.length < 3 && pendingName) {
-              name = pendingName;
-              pendingName = '';
-            }
-          }
-
-          if (!name || name.length < 2) name = `Prece #${items.length + 1}`;
-          items.push({
-            name,
-            price: Number(priceVal.toFixed(2)),
-            category: guessCategory(name)
-          });
+          let name = qtyLineRegex.test(line) || /^\s*\d+[.,]\d{2}/.test(line)
+            ? (pendingName || line.replace(/\s+[A-Z]\s*$/, '').trim())
+            : line.slice(0, lastMatch.index).replace(/[|;:,.\-_*]+$/, '').trim();
+          if (name.length < 3 && pendingName) name = pendingName;
+          if (!name || name.length < 2) name = `Item #${items.length + 1}`;
+          items.push({ name, price: Number(priceVal.toFixed(2)), category: guessCategory(name) });
           pendingName = '';
         } else if (line.length >= 3 && /[a-zA-ZāčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]{3,}/.test(line)) {
           pendingName = line.replace(/^[|;:\-_*]+/, '').trim();
@@ -882,16 +995,6 @@ Noteikumi:
 
       const itemsSum = items.reduce((s, it) => s + Number(it.price || 0), 0);
       if (detectedTotal === null) detectedTotal = itemsSum;
-
-      if (detectedTotal > 0 && (detectedTotal - itemsSum) > 0.05) {
-        const diff = Number((detectedTotal - itemsSum).toFixed(2));
-        items.push({
-          name: 'Neatpazītas preces (čeka atlikums)',
-          price: diff,
-          category: 'Pārtika'
-        });
-      }
-
       return { store, items, detectedTotal };
     }
 
@@ -916,8 +1019,8 @@ Noteikumi:
 
     async function runSmartAnalysis(file) {
       const manualStoreVal = (document.getElementById('manual-scan-store')?.value || '').trim();
-      showScanOverlay('Gemini AI analizē čeku...');
-      setOcrStatus('Gemini AI analizē attēlu...', 'ok');
+      showScanOverlay(t('aiAnalyzing'));
+      setOcrStatus(t('aiAnalyzing'), 'ok');
 
       try {
         const data = await analyzeWithGeminiAI(file);
@@ -930,63 +1033,49 @@ Noteikumi:
           price: Number(it.price || 0).toFixed(2),
           category: CATEGORIES.includes(it.category) ? it.category : guessCategory(it.name)
         })));
-        setOcrStatus(`Gemini AI atpazina ${data.items?.length || 0} preces (€${Number(data.total || 0).toFixed(2)}).`, 'ok');
-        showToast('Čeks izanalizēts ar Gemini AI!');
+        setOcrStatus(`Gemini AI: ${data.items?.length || 0} (€${Number(data.total || 0).toFixed(2)})`, 'ok');
+        showToast('OK!');
       } catch (err) {
         await runOCRWithTesseract(file);
       }
     }
 
     async function runOCRWithTesseract(file) {
-      showScanOverlay('OCR nolasa čeka tekstu...');
-      setOcrStatus('OCR apstrādā attēlu...', 'ok');
+      showScanOverlay('OCR...');
       try {
         const processed = await preprocessImageForOCR(file);
         const { data } = await Tesseract.recognize(processed, 'lav+eng', {
           logger: m => {
             if (m.status === 'recognizing text') {
-              document.getElementById('scan-overlay-text').textContent = `OCR nolasa tekstu... ${Math.round((m.progress || 0) * 100)}%`;
+              document.getElementById('scan-overlay-text').textContent = `OCR... ${Math.round((m.progress || 0) * 100)}%`;
             }
           }
         });
         hideScanOverlay();
-        const text = (data?.text || '').trim();
-        document.getElementById('raw-text').value = text;
-        if (!text) {
-          setOcrStatus('Teksts netika atpazīts. Nofotografē tuvāk.', 'warn');
-          return;
-        }
+        document.getElementById('raw-text').value = (data?.text || '').trim();
         analyzeRawText();
       } catch (e) {
         hideScanOverlay();
-        setOcrStatus('OCR kļūda: ' + (e.message || e), 'err');
+        setOcrStatus('OCR error: ' + (e.message || e), 'err');
       }
     }
 
     function analyzeRawText() {
       const raw = document.getElementById('raw-text').value.trim();
-      if (!raw) return setOcrStatus('Teksta lauks ir tukšs.', 'warn');
+      if (!raw) return;
       const parsed = parseReceiptText(raw);
       const manualStoreVal = (document.getElementById('manual-scan-store')?.value || '').trim();
       document.getElementById('form-store').value = manualStoreVal || parsed.store;
       document.getElementById('form-total').value = Number(parsed.detectedTotal || 0).toFixed(2);
       renderFormItems(parsed.items);
-      if (parsed.items.length > 0) {
-        setOcrStatus(`Atpazītas ${parsed.items.length} rindas, kopsumma €${Number(parsed.detectedTotal || 0).toFixed(2)}.`, 'ok');
-      } else {
-        setOcrStatus('Preču rindas netika atrastas, vari ievadīt manuāli.', 'warn');
-      }
     }
 
     // ==================== FORM ITEMS ====================
     function renderFormItems(items) {
       const container = document.getElementById('form-items-container');
       container.innerHTML = '';
-      if (!items || !items.length) {
-        addFormItemRow('', '', 'Pārtika');
-      } else {
-        items.forEach(it => addFormItemRow(it.name, Number(it.price || 0).toFixed(2), it.category));
-      }
+      if (!items || !items.length) addFormItemRow('', '', 'Pārtika');
+      else items.forEach(it => addFormItemRow(it.name, Number(it.price || 0).toFixed(2), it.category));
       updateFormSummary();
     }
 
@@ -994,9 +1083,9 @@ Noteikumi:
       const container = document.getElementById('form-items-container');
       const row = document.createElement('div');
       row.className = 'item-row';
-      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${CAT_ICONS[c]} ${c}</option>`).join('');
+      const opts = CATEGORIES.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${CAT_ICONS[c]} ${catLabel(c)}</option>`).join('');
       row.innerHTML = `
-        <input class="input item-name" type="text" value="${String(name).replace(/"/g, '&quot;')}" placeholder="Preces nosaukums" />
+        <input class="input item-name" type="text" value="${String(name).replace(/"/g, '&quot;')}" placeholder="${t('itemPlaceholder')}" />
         <input class="input item-price" type="number" step="0.01" value="${price}" placeholder="€" oninput="updateFormSummary()" />
         <div class="item-row-bottom">
           <select class="select item-cat">${opts}</select>
@@ -1014,7 +1103,7 @@ Noteikumi:
         const val = parseFloat(r.querySelector('.item-price').value);
         if (!isNaN(val)) sum += val;
       });
-      document.getElementById('items-count-badge').textContent = `${rows.length} ${rows.length === 1 ? 'rinda' : 'rindas'}`;
+      document.getElementById('items-count-badge').textContent = `${rows.length}`;
       document.getElementById('form-sum-display').textContent = fmt(sum);
     }
 
@@ -1042,54 +1131,51 @@ Noteikumi:
         const name = r.querySelector('.item-name').value.trim();
         const price = parseFloat(r.querySelector('.item-price').value);
         const category = r.querySelector('.item-cat').value;
-        if (!isNaN(price) && price > 0) {
-          items.push({ name: name || category, price: Number(price.toFixed(2)), category });
-        }
+        if (!isNaN(price) && price > 0) items.push({ name: name || catLabel(category), price: Number(price.toFixed(2)), category });
       });
 
       const fallbackTotal = parseFloat(document.getElementById('form-total').value);
       if (!items.length && !isNaN(fallbackTotal) && fallbackTotal > 0) {
-        items.push({ name: 'Čeka pirkums', price: Number(fallbackTotal.toFixed(2)), category: 'Pārtika' });
+        items.push({ name: store, price: Number(fallbackTotal.toFixed(2)), category: 'Pārtika' });
       }
-      if (!items.length) return showToast('Pievieno vismaz vienu preci ar summu!');
+      if (!items.length) return showToast('€ > 0!');
 
       if (editingReceiptId) {
         const idx = receipts.findIndex(x => x.id === editingReceiptId);
         if (idx !== -1) receipts[idx] = { id: editingReceiptId, store, date, items };
-        showToast(`Čeks (${store}) atjaunināts!`);
       } else {
         receipts.unshift({ id: 'r_' + Date.now(), store, date, items });
-        showToast(`Čeks (${store}) saglabāts!`);
       }
       persist();
       resetScanForm();
       switchTab('dashboard');
+      showToast(store + ' ✓');
     }
 
     // ==================== QUICK CASH ====================
     function openCashModal() {
       const sel = document.getElementById('cash-category');
-      sel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
+      sel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${catLabel(c)}</option>`).join('');
       document.getElementById('cash-desc').value = '';
       document.getElementById('cash-amount').value = '';
       document.getElementById('cash-modal').classList.add('open');
     }
     function closeCashModal() { document.getElementById('cash-modal').classList.remove('open'); }
     function saveCashEntry() {
-      const desc = document.getElementById('cash-desc').value.trim() || 'Skaidra nauda';
+      const desc = document.getElementById('cash-desc').value.trim() || 'Cash';
       const amount = parseFloat(document.getElementById('cash-amount').value);
       const category = document.getElementById('cash-category').value;
-      if (isNaN(amount) || amount <= 0) return showToast('Ievadi derīgu summu!');
+      if (isNaN(amount) || amount <= 0) return showToast('€ > 0!');
       receipts.unshift({
         id: 'c_' + Date.now(),
-        store: 'Skaidra nauda',
+        store: desc,
         date: new Date().toISOString().split('T')[0],
         items: [{ name: desc, price: Number(amount.toFixed(2)), category }]
       });
       persist();
       closeCashModal();
-      showToast(`Pievienots: ${desc} (${fmt(amount)})`);
       renderDashboard();
+      showToast(`${desc} (${fmt(amount)}) ✓`);
     }
 
     // ==================== DASHBOARD ====================
@@ -1098,15 +1184,10 @@ Noteikumi:
       const now = new Date();
       const fromVal = document.getElementById('period-from')?.value;
       const toVal = document.getElementById('period-to')?.value;
-
       return receipts.filter(r => {
         const d = new Date(r.date);
-        if (currentPeriod === 'month') {
-          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-        }
-        if (currentPeriod === 'week') {
-          return (now - d) / (1000 * 60 * 60 * 24) <= 7;
-        }
+        if (currentPeriod === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        if (currentPeriod === 'week') return (now - d) / (1000 * 60 * 60 * 24) <= 7;
         if (currentPeriod === 'custom') {
           const rDate = String(r.date || '');
           if (fromVal && rDate < fromVal) return false;
@@ -1141,7 +1222,7 @@ Noteikumi:
       document.getElementById('kpi-avg').textContent = fmt(list.length ? total / list.length : 0);
 
       let topCat = '—', topVal = 0;
-      CATEGORIES.forEach(c => { if (catTotals[c] > topVal) { topVal = catTotals[c]; topCat = `${CAT_ICONS[c]} ${c}`; } });
+      CATEGORIES.forEach(c => { if (catTotals[c] > topVal) { topVal = catTotals[c]; topCat = `${CAT_ICONS[c]} ${catLabel(c)}`; } });
       document.getElementById('kpi-top').textContent = topVal > 0 ? topCat : '—';
 
       document.getElementById('categories-grid').innerHTML = CATEGORIES.map(c => {
@@ -1154,7 +1235,7 @@ Noteikumi:
               <span style="font-size:18px;">${CAT_ICONS[c]}</span>
               <span style="font-size:11px;font-weight:700;color:var(--muted);">${pct}%</span>
             </div>
-            <div style="font-size:12px;font-weight:700;margin-top:6px;">${c}</div>
+            <div style="font-size:12px;font-weight:700;margin-top:6px;">${catLabel(c)}</div>
             <div style="font-size:16px;font-weight:800;margin-top:2px;">${fmt(val)}</div>
             <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
           </div>`;
@@ -1162,28 +1243,26 @@ Noteikumi:
 
       const sortedStores = Object.values(storeTotals).sort((a, b) => b.total - a.total);
       const storesEl = document.getElementById('stores-breakdown');
-      if (!sortedStores.length) {
-        storesEl.innerHTML = `<div style="font-size:13px;color:var(--muted);">Vēl nav saglabātu čeku.</div>`;
-      } else {
-        storesEl.innerHTML = sortedStores.map(s => {
-          const pct = total > 0 ? Math.round((s.total / total) * 100) : 0;
-          return `
-            <div class="store-item">
-              <div>
-                <div style="font-size:14px;font-weight:800;">${s.store}</div>
-                <div style="font-size:11px;color:var(--muted);">${s.count} ${s.count === 1 ? 'čeks' : 'čeki'} • ${pct}%</div>
-              </div>
-              <div style="font-size:15px;font-weight:800;color:#34D399;">${fmt(s.total)}</div>
-            </div>`;
-        }).join('');
-      }
+      storesEl.innerHTML = sortedStores.length
+        ? sortedStores.map(s => {
+            const pct = total > 0 ? Math.round((s.total / total) * 100) : 0;
+            return `
+              <div class="store-item">
+                <div>
+                  <div style="font-size:14px;font-weight:800;">${s.store}</div>
+                  <div style="font-size:11px;color:var(--muted);">${s.count} • ${pct}%</div>
+                </div>
+                <div style="font-size:15px;font-weight:800;color:#34D399;">${fmt(s.total)}</div>
+              </div>`;
+          }).join('')
+        : `<div style="font-size:13px;color:var(--muted);">${t('noReceipts')}</div>`;
     }
 
-    // ==================== HISTORY (WITH EDIT & DELETE) ====================
+    // ==================== HISTORY ====================
     function renderHistory() {
       const catSel = document.getElementById('history-cat-filter');
       if (!catSel.options.length) {
-        catSel.innerHTML = `<option value="all">Visas sadaļas</option>` + CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
+        catSel.innerHTML = `<option value="all">${t('allCategories')}</option>` + CATEGORIES.map(c => `<option value="${c}">${CAT_ICONS[c]} ${catLabel(c)}</option>`).join('');
       }
       const q = (document.getElementById('history-search').value || '').toLowerCase();
       const cf = catSel.value || 'all';
@@ -1194,31 +1273,28 @@ Noteikumi:
         return matchQ && matchC;
       });
 
-      document.getElementById('history-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'čeks' : 'čeki'}`;
+      document.getElementById('history-count').textContent = `${filtered.length}`;
       const listEl = document.getElementById('history-list');
-      if (!filtered.length) {
-        listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px;font-size:13px;">Nav atrasts neviens čeks.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(r => `
-        <div class="receipt-card">
-          <div class="row-between" style="margin-bottom:6px;">
-            <div>
-              <div style="font-size:15px;font-weight:800;">${r.store}</div>
-              <div style="font-size:11px;color:var(--muted);">${r.date} • ${r.items.length} preces</div>
-            </div>
-            <div style="font-size:18px;font-weight:900;color:#34D399;">${fmt(getReceiptTotal(r))}</div>
-          </div>
-          <div style="font-size:12px;color:#CBD5E1;margin-bottom:10px;">
-            ${r.items.slice(0, 4).map(i => `${CAT_ICONS[i.category] || '•'} ${i.name} (${fmt(i.price)})`).join(' · ')}
-            ${r.items.length > 4 ? ` ... (+${r.items.length - 4})` : ''}
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-outline btn-sm" onclick="editReceipt('${r.id}')">✏️ Labot</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteReceipt('${r.id}')">🗑️ Dzēst</button>
-          </div>
-        </div>`).join('');
+      listEl.innerHTML = filtered.length
+        ? filtered.map(r => `
+            <div class="receipt-card">
+              <div class="row-between" style="margin-bottom:6px;">
+                <div>
+                  <div style="font-size:15px;font-weight:800;">${r.store}</div>
+                  <div style="font-size:11px;color:var(--muted);">${r.date} • ${r.items.length}</div>
+                </div>
+                <div style="font-size:18px;font-weight:900;color:#34D399;">${fmt(getReceiptTotal(r))}</div>
+              </div>
+              <div style="font-size:12px;color:#CBD5E1;margin-bottom:10px;">
+                ${r.items.slice(0, 4).map(i => `${CAT_ICONS[i.category] || '•'} ${i.name} (${fmt(i.price)})`).join(' · ')}
+                ${r.items.length > 4 ? ` ... (+${r.items.length - 4})` : ''}
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-outline btn-sm" onclick="editReceipt('${r.id}')">${t('btnEdit')}</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteReceipt('${r.id}')">${t('btnDelete')}</button>
+              </div>
+            </div>`).join('')
+        : `<div style="text-align:center;color:var(--muted);padding:24px;font-size:13px;">${t('noReceiptsFound')}</div>`;
     }
 
     function editReceipt(id) {
@@ -1232,7 +1308,6 @@ Noteikumi:
       document.getElementById('form-total').value = getReceiptTotal(r).toFixed(2);
       renderFormItems(r.items);
       switchTab('scan');
-      showToast('Labo čeku un spied "Saglabāt čeku"!');
     }
 
     function deleteReceipt(id) {
@@ -1240,7 +1315,6 @@ Noteikumi:
       persist();
       renderHistory();
       renderDashboard();
-      showToast('Čeks izdzēsts.');
     }
 
     // ==================== BUDGETS ====================
@@ -1267,12 +1341,12 @@ Noteikumi:
         return `
           <div style="background:var(--card-2);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:9px;">
             <div class="row-between" style="margin-bottom:6px;">
-              <div style="font-size:14px;font-weight:800;">${CAT_ICONS[c]} ${c}</div>
+              <div style="font-size:14px;font-weight:800;">${CAT_ICONS[c]} ${catLabel(c)}</div>
               <div style="font-size:12px;font-weight:800;color:${col};">${fmt(spent)} / €${limit} (${pct}%)</div>
             </div>
             <div class="bar-bg" style="margin-bottom:8px;"><div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
             <div class="row-between">
-              <span style="font-size:11px;color:var(--muted);">Mēneša limits (€)</span>
+              <span style="font-size:11px;color:var(--muted);">${t('lblMonthlyLimit')}</span>
               <input class="input" type="number" min="1" step="5" value="${limit}" style="width:100px;padding:6px 8px;font-size:13px;" onchange="updateBudget('${c}', this.value)" />
             </div>
           </div>`;
@@ -1285,7 +1359,7 @@ Noteikumi:
       budgets[cat] = n;
       persist();
       renderBudgets();
-      showToast(`Limits sadaļai "${cat}" atjaunināts!`);
+      showToast(catLabel(cat) + ' ✓');
     }
 
     // ==================== INIT ====================
@@ -1294,6 +1368,7 @@ Noteikumi:
       initLanguageSelector();
       document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
       renderFormItems([]);
+      applyTranslations();
       renderDashboard();
     });
   </script>
