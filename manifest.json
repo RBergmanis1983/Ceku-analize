@@ -1,7 +1,7 @@
 {
-     "short_name": "ČekuAnalīze",
-     "name": "ČekuAnalīze - Čeku skeneris un finanšu analītika",
-     "description": "Čeku skeneris un finanšu analītikas platforma ar mākslīgo intelektu.",
+     "short_name": "Receipt Analyzer",
+     "name": "Receipt Analyzer - Smart Receipt Scanner",
+     "description": "Smart receipt scanner and expense tracker powered by AI.",
      "icons": [
        {
          "src": "icon-192.png",
