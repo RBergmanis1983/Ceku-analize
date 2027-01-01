@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ČekuAnalīze — Viedā čeku uzskaite</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <meta name="theme-color" content="#070B14" />
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -1362,7 +1365,7 @@ Atļautās kategorijas (izmanto tieši šīs atslēgas): ${CATEGORIES.join(', ')
       showToast(catLabel(cat) + ' ✓');
     }
 
-    // ==================== INIT ====================
+    // ==================== INIT & SERVICE WORKER ====================
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       initLanguageSelector();
@@ -1370,6 +1373,10 @@ Atļautās kategorijas (izmanto tieši šīs atslēgas): ${CATEGORIES.join(', ')
       renderFormItems([]);
       applyTranslations();
       renderDashboard();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
     });
   </script>
 </body>
